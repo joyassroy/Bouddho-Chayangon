@@ -38,6 +38,13 @@ export const metadata: Metadata = {
   title: "বৌদ্ধ ছায়াঙ্গন | Bouddho Chayangon — ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন",
   description:
     "চট্টগ্রামের বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন ‘বৌদ্ধ ছায়াঙ্গন’-এর অফিসিয়াল পোর্টাল — পোস্ট, ভ্লগ থিয়েটার, অনুষ্ঠান ও সদস্য আবেদন।",
+  icons: {
+    icon: [
+      { url: "/icon.png", type: "image/png" },
+      { url: "/favicon.ico", type: "image/x-icon" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
