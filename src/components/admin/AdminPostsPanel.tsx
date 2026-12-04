@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Pin, Trash2, Upload, Eye, EyeOff, Share } from "lucide-react";
+import { compressImageToKB } from "@/lib/image-compress";
 import { formatDateBn } from "@/lib/utils";
 import type { Lang } from "@/lib/i18n";
 
@@ -51,8 +52,11 @@ export function AdminPostsPanel({
 
   const handleCoverUpload = async (file: File | undefined) => {
     if (!file) return;
+    const targetFile = file.type.startsWith("image/")
+      ? (await compressImageToKB(file, { targetMaxKB: 220, maxDimension: 1600 })).file
+      : file;
     const fd = new FormData();
-    fd.append("file", file);
+    fd.append("file", targetFile);
     const res = await fetch("/api/upload", { method: "POST", body: fd });
     if (res.ok) {
       const data = await res.json();

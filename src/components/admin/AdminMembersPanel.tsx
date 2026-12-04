@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Save, UserPlus, Upload } from "lucide-react";
+import { compressImageToKB } from "@/lib/image-compress";
 import type { Lang } from "@/lib/i18n";
 
 export interface AdminMemberItem {
@@ -48,8 +49,11 @@ export function AdminMembersPanel({
 
   const handlePhotoUpload = async (file: File | undefined) => {
     if (!file) return;
+    const targetFile = file.type.startsWith("image/")
+      ? (await compressImageToKB(file, { targetMaxKB: 140, maxDimension: 1000 })).file
+      : file;
     const fd = new FormData();
-    fd.append("file", file);
+    fd.append("file", targetFile);
     const res = await fetch("/api/upload", { method: "POST", body: fd });
     if (res.ok) {
       const data = await res.json();
