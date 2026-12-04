@@ -10,6 +10,8 @@ const VALID_TYPES = new Set([
   "PHONE",
   "SELECT",
   "MULTISELECT",
+  "RADIO",
+  "RADIO_WITH_OTHER",
   "DATE",
   "FILE",
   "CHECKBOX",

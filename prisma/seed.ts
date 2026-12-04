@@ -524,160 +524,248 @@ Complete the dynamic online form on the Join page to apply for your preferred wi
     });
   }
 
-  // 6. Active Recruitment Campaign + Dynamic Fields
-  const existingCampaign = await prisma.recruitmentCampaign.findFirst();
-  let campaignId: string;
+  // 6. Active Recruitment Campaign + Dynamic Fields (Synced with Official Google Form)
+  const existingCampaign = await prisma.recruitmentCampaign.findFirst({
+    orderBy: { createdAt: "desc" },
+  });
 
-  if (!existingCampaign) {
-    const campaign = await prisma.recruitmentCampaign.create({
+  const campaignPayload = {
+    titleBn: "বৌদ্ধ ছায়াঙ্গন নবাগত সদস্য/সদস্যা আবেদন ফরম",
+    titleEn: "Bouddho Chayangon New Member Application Form",
+    descriptionBn:
+      "বিশেষ নির্দেশনা — ফরম পূরণ করার পর প্রয়োজনে নিমোক্ত হোয়াটসঅ্যাপ নাম্বারে আবেদনকারীর ছবি, জাতীয় পরিচয়পত্র অথবা জন্ম নিবন্ধনের ছবি পাঠাতে পারবেন: +8801834 882610 (সাধারণ সম্পাদক)। এছাড়া সরাসরি এই ফরমেই ছবি আপলোড করার সুবিধা রয়েছে।",
+    descriptionEn:
+      "Special Instruction: Upload your photo and NID/Birth Certificate directly below (auto-compressed to KB with high quality), or send them to General Secretary WhatsApp: +8801834 882610.",
+    guidelinesBn:
+      "সদস্য ফি ও অন্যান্য:\n১। বৌদ্ধ ছায়াঙ্গন এর নতুন সদস্য অন্তর্ভুক্তি ফি — ১০০ টাকা।\n২। মাসিক সদস্য ফি — ৫০/- টাকা।\n৩। আনুষ্ঠানিক ও বিভিন্ন কর্মসূচি বাস্তবায়নের জন্য সদস্য চাঁদা সাধারণ সভায় সর্বসম্মতিক্রমে নির্ধারিত হয়।\n\nহোয়াটসঅ্যাপ যোগাযোগ: +8801834 882610 (সাধারণ সম্পাদক)",
+    guidelinesEn:
+      "Membership Fee & Rules:\n1. New member enrollment fee: 100 BDT.\n2. Monthly membership fee: 50 BDT.\n3. Event contributions are decided unanimously in the general meeting.\n\nWhatsApp: +8801834 882610 (General Secretary)",
+    isOpen: true,
+    startsAt: new Date("2026-12-01T00:00:00+06:00"),
+    endsAt: new Date("2027-02-28T23:59:59+06:00"),
+  };
+
+  const campaign = existingCampaign
+    ? await prisma.recruitmentCampaign.update({
+        where: { id: existingCampaign.id },
+        data: campaignPayload,
+      })
+    : await prisma.recruitmentCampaign.create({
+        data: campaignPayload,
+      });
+
+  const campaignId = campaign.id;
+
+  const officialFields = [
+    {
+      fieldKey: "applicant_name_en",
+      labelBn: "আবেদনকারীর নাম (English)",
+      labelEn: "Applicant Name (English)",
+      placeholderBn: "Enter full name in English",
+      placeholderEn: "Enter full name in English",
+      type: "TEXT",
+      isRequired: true,
+      order: 1,
+    },
+    {
+      fieldKey: "applicant_name_bn",
+      labelBn: "আবেদনকারীর নাম (বাংলায়)",
+      labelEn: "Applicant Name (Bangla)",
+      placeholderBn: "আপনার পূর্ণ নাম বাংলায় লিখুন",
+      placeholderEn: "Write your full name in Bangla",
+      type: "TEXT",
+      isRequired: true,
+      order: 2,
+    },
+    {
+      fieldKey: "mobile_no",
+      labelBn: "মোবাইল নং",
+      labelEn: "Mobile No",
+      placeholderBn: "+880 1XXX-XXXXXX",
+      placeholderEn: "+880 1XXX-XXXXXX",
+      type: "PHONE",
+      isRequired: true,
+      order: 3,
+    },
+    {
+      fieldKey: "father_name",
+      labelBn: "পিতার নাম",
+      labelEn: "Father's Name",
+      placeholderBn: "পিতার পূর্ণ নাম লিখুন",
+      placeholderEn: "Enter father's name",
+      type: "TEXT",
+      isRequired: true,
+      order: 4,
+    },
+    {
+      fieldKey: "mother_name",
+      labelBn: "মাতার নাম",
+      labelEn: "Mother's Name",
+      placeholderBn: "মাতার পূর্ণ নাম লিখুন",
+      placeholderEn: "Enter mother's name",
+      type: "TEXT",
+      isRequired: true,
+      order: 5,
+    },
+    {
+      fieldKey: "educational_qualification",
+      labelBn: "শিক্ষাগত যোগ্যতা",
+      labelEn: "Educational Qualification",
+      placeholderBn: "যেমন: এইচএসসি / স্নাতক / স্নাতকোত্তর",
+      placeholderEn: "e.g., HSC / Bachelor's / Master's",
+      type: "TEXT",
+      isRequired: true,
+      order: 6,
+    },
+    {
+      fieldKey: "blood_group",
+      labelBn: "রক্তের গ্রুপ",
+      labelEn: "Blood Group",
+      type: "SELECT",
+      optionsJson: JSON.stringify(["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"]),
+      isRequired: true,
+      order: 7,
+    },
+    {
+      fieldKey: "occupation",
+      labelBn: "পেশা",
+      labelEn: "Occupation",
+      type: "RADIO_WITH_OTHER",
+      optionsJson: JSON.stringify(["ছাত্র (Student)", "চাকুরিজীবী (Job holder)"]),
+      isRequired: true,
+      order: 8,
+    },
+    {
+      fieldKey: "facebook_id_link",
+      labelBn: "ফেইসবুক আইডি লিংক",
+      labelEn: "Facebook ID Link",
+      placeholderBn: "https://www.facebook.com/...",
+      placeholderEn: "https://www.facebook.com/...",
+      type: "TEXT",
+      isRequired: true,
+      order: 9,
+    },
+    {
+      fieldKey: "date_of_birth",
+      labelBn: "জন্ম তারিখ",
+      labelEn: "Date of Birth",
+      type: "DATE",
+      isRequired: true,
+      order: 10,
+    },
+    {
+      fieldKey: "email",
+      labelBn: "ইমেইল (Email)",
+      labelEn: "Email Address",
+      placeholderBn: "example@email.com",
+      placeholderEn: "example@email.com",
+      type: "EMAIL",
+      isRequired: false,
+      order: 11,
+    },
+    {
+      fieldKey: "nid_or_birth_reg_no",
+      labelBn: "NID / জন্ম নিবন্ধন নং",
+      labelEn: "NID / Birth Registration No",
+      placeholderBn: "জাতীয় পরিচয়পত্র বা জন্ম নিবন্ধন নম্বর",
+      placeholderEn: "NID or Birth Registration number",
+      type: "TEXT",
+      isRequired: false,
+      order: 12,
+    },
+    {
+      fieldKey: "gender",
+      labelBn: "Gender (লিঙ্গ)",
+      labelEn: "Gender",
+      type: "RADIO",
+      optionsJson: JSON.stringify(["Male", "Female"]),
+      isRequired: false,
+      order: 13,
+    },
+    {
+      fieldKey: "present_address",
+      labelBn: "বর্তমান ঠিকানা",
+      labelEn: "Present Address",
+      placeholderBn: "আপনার বর্তমান ঠিকানা লিখুন...",
+      placeholderEn: "Enter your present address...",
+      type: "TEXTAREA",
+      isRequired: true,
+      order: 14,
+    },
+    {
+      fieldKey: "permanent_address",
+      labelBn: "স্থায়ী ঠিকানা",
+      labelEn: "Permanent Address",
+      placeholderBn: "আপনার স্থায়ী ঠিকানা লিখুন...",
+      placeholderEn: "Enter your permanent address...",
+      type: "TEXTAREA",
+      isRequired: true,
+      order: 15,
+    },
+    {
+      fieldKey: "known_member_ref",
+      labelBn: "বৌদ্ধ ছায়াঙ্গন’র কোন সদস্য পরিচিত থাকলে তাহার নাম, পদবী ও মোবাইল নং-",
+      labelEn: "Known Bouddho Chayangon Member (Name, Designation & Mobile No)",
+      placeholderBn: "পরিচিত সদস্যের নাম, পদবী ও মোবাইল নং (না থাকলে 'নেই' লিখুন)",
+      placeholderEn: "Name, designation & phone of known member (or 'None')",
+      type: "TEXTAREA",
+      isRequired: true,
+      order: 16,
+    },
+    {
+      fieldKey: "other_org_details",
+      labelBn: "অন্য কোন সংগঠনের সাথে জড়িত থাকলে তার বিবরণ-",
+      labelEn: "Involvement with Other Organizations (if any)",
+      placeholderBn: "অন্য সংগঠনে যুক্ত থাকলে নাম ও পদবী লিখুন (না থাকলে 'নেই' লিখুন)",
+      placeholderEn: "Describe other organizations if any (or 'None')",
+      type: "TEXTAREA",
+      isRequired: true,
+      order: 17,
+    },
+    {
+      fieldKey: "applicant_photo",
+      labelBn: "আবেদনকারীর ছবি আপলোড",
+      labelEn: "Upload Applicant Photo",
+      helpTextBn: "যেকোনো সাইজের ছবি আপলোড করুন—মান ঠিক রেখে স্বয়ংক্রিয়ভাবে KB-তে কনভার্ট হবে",
+      helpTextEn: "Auto-compressed to lightweight KB while preserving crisp quality",
+      type: "FILE",
+      isRequired: true,
+      order: 18,
+    },
+    {
+      fieldKey: "nid_birth_cert_image",
+      labelBn: "জাতীয় পরিচয়পত্র অথবা জন্ম নিবন্ধন এর ছবি (ঐচ্ছিক)",
+      labelEn: "NID or Birth Certificate Image (Optional)",
+      helpTextBn: "স্বয়ংক্রিয়ভাবে KB-তে কনভার্ট হবে; অথবা +8801834 882610 হোয়াটসঅ্যাপে পাঠান",
+      helpTextEn: "Auto-compressed to KB; or send via WhatsApp to +8801834 882610",
+      type: "FILE",
+      isRequired: false,
+      order: 19,
+    },
+    {
+      fieldKey: "membership_fee_pledge",
+      labelBn: "আমি সংগঠনের নীতিমালা, নতুন সদস্য অন্তর্ভুক্তি ফি (১০০ টাকা) ও মাসিক সদস্য ফি (৫০/-) মেনে চলতে অঙ্গীকারবদ্ধ।",
+      labelEn: "I agree to uphold the organization's guidelines and membership fees (100 BDT entry, 50 BDT/month).",
+      type: "CHECKBOX",
+      isRequired: true,
+      order: 20,
+    },
+  ];
+
+  await prisma.recruitmentField.deleteMany({ where: { campaignId } });
+  for (const f of officialFields) {
+    await prisma.recruitmentField.create({
       data: {
-        titleBn: "সদস্য সংগ্রহ ২০২৬ — বৌদ্ধ ছায়াঙ্গন",
-        titleEn: "Member Recruitment Drive 2026 — Bouddho Chayangon",
-        descriptionBn:
-          "ধর্মীয় মূল্যবোধ, বৌদ্ধ সংস্কৃতি ও মানবকল্যাণমূলক কাজে অংশ নিতে আগ্রহী তরুণ-তরুণীদের জন্য সদস্য আবেদন উন্মুক্ত করা হয়েছে।",
-        descriptionEn:
-          "Apply to join our active wings in Cultural Heritage, Media & Vlogging, Social Welfare, and Dhamma Education.",
-        guidelinesBn:
-          "১. আবেদনকারীকে বৌদ্ধ ধর্ম ও সংগঠনের আদর্শের প্রতি শ্রদ্ধাশীল হতে হবে।\n২. সঠিক মোবাইল নম্বর ও ইমেইল প্রদান করতে হবে।\n৩. আবেদন গৃহীত হলে সাক্ষাৎকারের জন্য যোগাযোগ করা হবে।",
-        guidelinesEn:
-          "1. Applicants must uphold Buddhist ethical values and organizational harmony.\n2. Provide a valid phone number and email address.\n3. Shortlisted applicants will be invited for an orientation chat.",
-        isOpen: true,
-        startsAt: new Date("2026-12-01T00:00:00+06:00"),
-        endsAt: new Date("2027-02-28T23:59:59+06:00"),
+        campaignId,
+        ...f,
       },
     });
-    campaignId = campaign.id;
+  }
 
-    const defaultFields = [
-      {
-        fieldKey: "full_name",
-        labelBn: "পূর্ণ নাম",
-        labelEn: "Full Name",
-        placeholderBn: "আপনার পূর্ণ নাম লিখুন",
-        placeholderEn: "Enter your full name",
-        type: "TEXT",
-        isRequired: true,
-        order: 1,
-      },
-      {
-        fieldKey: "email",
-        labelBn: "ইমেইল ঠিকানা",
-        labelEn: "Email Address",
-        placeholderBn: "example@email.com",
-        placeholderEn: "example@email.com",
-        type: "EMAIL",
-        isRequired: true,
-        order: 2,
-      },
-      {
-        fieldKey: "phone",
-        labelBn: "মোবাইল নম্বর (হোয়াটসঅ্যাপ)",
-        labelEn: "Mobile / WhatsApp Number",
-        placeholderBn: "+880 1XXX-XXXXXX",
-        placeholderEn: "+880 1XXX-XXXXXX",
-        type: "PHONE",
-        isRequired: true,
-        order: 3,
-      },
-      {
-        fieldKey: "date_of_birth",
-        labelBn: "জন্ম তারিখ",
-        labelEn: "Date of Birth",
-        type: "DATE",
-        isRequired: false,
-        order: 4,
-      },
-      {
-        fieldKey: "blood_group",
-        labelBn: "রক্তের গ্রুপ",
-        labelEn: "Blood Group",
-        type: "SELECT",
-        optionsJson: JSON.stringify(["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"]),
-        isRequired: true,
-        order: 5,
-      },
-      {
-        fieldKey: "area_upazila",
-        labelBn: "উপজেলা / অঞ্চল",
-        labelEn: "Area / Upazila",
-        type: "SELECT",
-        optionsJson: JSON.stringify([
-          "চট্টগ্রাম মহানগর",
-          "পটিয়া",
-          "রাউজান",
-          "বোয়ালখালী",
-          "রাঙ্গুনিয়া",
-          "সাতকানিয়া",
-          "আনোয়ারা",
-          "অন্যান্য",
-        ]),
-        isRequired: true,
-        order: 6,
-      },
-      {
-        fieldKey: "preferred_wing",
-        labelBn: "আগ্রহী বিভাগ",
-        labelEn: "Preferred Wing",
-        type: "SELECT",
-        optionsJson: JSON.stringify([
-          "সাংস্কৃতিক ও ধর্মীয় বিভাগ",
-          "প্রচার ও মিডিয়া (ভ্লগ) বিভাগ",
-          "সমাজকল্যাণ ও রক্তদান বিভাগ",
-          "শিক্ষা ও প্রতিযোগিতা বিভাগ",
-          "আইটি ও ডিজিটাল বিভাগ",
-        ]),
-        isRequired: true,
-        order: 7,
-      },
-      {
-        fieldKey: "occupation_edu",
-        labelBn: "শিক্ষাগত যোগ্যতা / পেশা",
-        labelEn: "Education / Profession",
-        placeholderBn: "যেমন: স্নাতক শিক্ষার্থী / প্রকৌশলী / শিক্ষক",
-        placeholderEn: "e.g., University Student / Engineer / Teacher",
-        type: "TEXT",
-        isRequired: true,
-        order: 8,
-      },
-      {
-        fieldKey: "photo_upload",
-        labelBn: "সাম্প্রতিক ছবি আপলোড (ঐচ্ছিক)",
-        labelEn: "Passport / Profile Photo (Optional)",
-        helpTextBn: "JPG বা PNG ফরম্যাট (সর্বোচ্চ ২৫ মেগাবাইট)",
-        helpTextEn: "JPG or PNG format",
-        type: "FILE",
-        isRequired: false,
-        order: 9,
-      },
-      {
-        fieldKey: "motivation",
-        labelBn: "কেন বৌদ্ধ ছায়াঙ্গনে যুক্ত হতে চান?",
-        labelEn: "Why do you want to join Bouddho Chayangon?",
-        placeholderBn: "আপনার আগ্রহ ও পূর্ববর্তী সামাজিক কাজের অভিজ্ঞতা লিখুন...",
-        placeholderEn: "Share your motivation and any volunteer experience...",
-        type: "TEXTAREA",
-        isRequired: true,
-        order: 10,
-      },
-      {
-        fieldKey: "ethics_pledge",
-        labelBn: "আমি সংগঠনের গঠনতন্ত্র, নৈতিক আদর্শ ও শৃঙ্খলা মেনে চলতে অঙ্গীকারবদ্ধ।",
-        labelEn: "I pledge to uphold the organization's constitution, ethics, and harmony.",
-        type: "CHECKBOX",
-        isRequired: true,
-        order: 11,
-      },
-    ];
-
-    for (const f of defaultFields) {
-      await prisma.recruitmentField.create({
-        data: {
-          campaignId,
-          ...f,
-        },
-      });
-    }
-
+  const existingAppsCount = await prisma.recruitmentApplication.count({
+    where: { campaignId },
+  });
+  if (existingAppsCount === 0) {
     // 7. Sample Applications
     await prisma.recruitmentApplication.createMany({
       data: [
@@ -688,15 +776,13 @@ Complete the dynamic online form on the Join page to apply for your preferred wi
           applicantPhone: "+880 1812-345678",
           status: "PENDING",
           answersJson: JSON.stringify({
-            full_name: "প্রান্ত বড়ুয়া",
-            email: "pranto.barua@example.com",
-            phone: "+880 1812-345678",
+            applicant_name_en: "Pranto Barua",
+            applicant_name_bn: "প্রান্ত বড়ুয়া",
+            mobile_no: "+880 1812-345678",
             blood_group: "O+",
-            area_upazila: "রাউজান",
-            preferred_wing: "প্রচার ও মিডিয়া (ভ্লগ) বিভাগ",
-            occupation_edu: "চট্টগ্রাম বিশ্ববিদ্যালয় (সাংবাদিকতা)",
-            motivation: "আমি ভিডিও এডিটিং এবং ডকুমেন্টারি ভ্লগ তৈরিতে দক্ষ। সংগঠনের কার্যক্রম সবার মাঝে তুলে ধরতে চাই।",
-            ethics_pledge: true,
+            occupation: "ছাত্র (Student)",
+            present_address: "রাউজান, চট্টগ্রাম",
+            membership_fee_pledge: true,
           }),
         },
         {
@@ -707,15 +793,13 @@ Complete the dynamic online form on the Join page to apply for your preferred wi
           status: "SHORTLISTED",
           reviewerNotes: "সাংস্কৃতিক অভিজ্ঞতা চমৎকার, মৌখিক সাক্ষাৎকারের জন্য বাছাইকৃত।",
           answersJson: JSON.stringify({
-            full_name: "মৌমিতা মুৎসুদ্দি",
-            email: "moumita@example.com",
-            phone: "+880 1719-887766",
+            applicant_name_en: "Moumita Mutsuddi",
+            applicant_name_bn: "মৌমিতা মুৎসুদ্দি",
+            mobile_no: "+880 1719-887766",
             blood_group: "A+",
-            area_upazila: "চট্টগ্রাম মহানগর",
-            preferred_wing: "সাংস্কৃতিক ও ধর্মীয় বিভাগ",
-            occupation_edu: "স্নাতকোত্তর শিক্ষার্থী",
-            motivation: "ছোটবেলা থেকেই বৌদ্ধ সংগীত ও সূত্রপাঠ প্রতিযোগিতার সাথে যুক্ত আছি।",
-            ethics_pledge: true,
+            occupation: "চাকুরিজীবী (Job holder)",
+            present_address: "চট্টগ্রাম মহানগর",
+            membership_fee_pledge: true,
           }),
         },
         {
@@ -727,15 +811,13 @@ Complete the dynamic online form on the Join page to apply for your preferred wi
           status: "APPROVED",
           reviewerNotes: "সদস্য হিসেবে অনুমোদিত এবং আইডি প্রদান করা হয়েছে।",
           answersJson: JSON.stringify({
-            full_name: "জয়শ্রী বড়ুয়া",
-            email: "member@bouddhochayangon.org",
-            phone: "+880 1711-223344",
+            applicant_name_en: "Jayashree Barua",
+            applicant_name_bn: "জয়শ্রী বড়ুয়া",
+            mobile_no: "+880 1711-223344",
             blood_group: "B+",
-            area_upazila: "পটিয়া",
-            preferred_wing: "সমাজকল্যাণ ও রক্তদান বিভাগ",
-            occupation_edu: "শিক্ষক",
-            motivation: "শিক্ষাবৃত্তি ও সমাজসেবায় অংশ নিতে আগ্রহী।",
-            ethics_pledge: true,
+            occupation: "চাকুরিজীবী (Job holder)",
+            present_address: "পটিয়া, চট্টগ্রাম",
+            membership_fee_pledge: true,
           }),
         },
       ],

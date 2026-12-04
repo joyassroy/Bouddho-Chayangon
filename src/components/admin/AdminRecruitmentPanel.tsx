@@ -330,6 +330,8 @@ export function AdminRecruitmentPanel({
                 <option value="EMAIL">Email</option>
                 <option value="PHONE">Phone Number</option>
                 <option value="SELECT">Dropdown (Select)</option>
+                <option value="RADIO">Multiple Choice (Radio)</option>
+                <option value="RADIO_WITH_OTHER">Multiple Choice + Other Input</option>
                 <option value="MULTISELECT">Multi-Select Checkboxes</option>
                 <option value="DATE">Date Picker</option>
                 <option value="FILE">File / Photo Upload</option>
@@ -348,7 +350,10 @@ export function AdminRecruitmentPanel({
               </label>
             </div>
 
-            {(newType === "SELECT" || newType === "MULTISELECT") && (
+            {(newType === "SELECT" ||
+              newType === "MULTISELECT" ||
+              newType === "RADIO" ||
+              newType === "RADIO_WITH_OTHER") && (
               <input
                 type="text"
                 value={newOptions}

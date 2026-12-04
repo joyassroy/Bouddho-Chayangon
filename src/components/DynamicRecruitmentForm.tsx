@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Upload, Sparkles, AlertCircle } from "lucide-react";
-import type { Lang } from "@/lib/i18n";
+import { CheckCircle2, Upload, Sparkles, AlertCircle, ImageIcon } from "lucide-react";
+import { compressImageToKB, formatBytesKB } from "@/lib/image-compress";
+import type { Lang } from "@/lib/i18n-dict";
 
 export interface DynamicFieldDef {
   id: string;
@@ -26,6 +27,12 @@ interface DynamicRecruitmentFormProps {
   defaultPhone?: string;
 }
 
+interface UploadMeta {
+  originalSize: number;
+  compressedSize: number;
+  previewUrl: string;
+}
+
 export function DynamicRecruitmentForm({
   lang,
   fields,
@@ -37,7 +44,7 @@ export function DynamicRecruitmentForm({
   for (const f of fields) {
     if (f.type === "CHECKBOX") initialValues[f.fieldKey] = false;
     else if (f.type === "MULTISELECT") initialValues[f.fieldKey] = [];
-    else if (f.fieldKey.includes("name") && defaultName)
+    else if (f.fieldKey === "applicant_name_en" && defaultName)
       initialValues[f.fieldKey] = defaultName;
     else if (f.type === "EMAIL" && defaultEmail)
       initialValues[f.fieldKey] = defaultEmail;
@@ -47,6 +54,8 @@ export function DynamicRecruitmentForm({
   }
 
   const [answers, setAnswers] = useState(initialValues);
+  const [otherInputs, setOtherInputs] = useState<Record<string, string>>({});
+  const [uploadMeta, setUploadMeta] = useState<Record<string, UploadMeta>>({});
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -56,22 +65,46 @@ export function DynamicRecruitmentForm({
     setAnswers((prev) => ({ ...prev, [key]: val }));
   };
 
-  const handleFileUpload = async (fieldKey: string, file: File | undefined) => {
-    if (!file) return;
+  const handleFileUpload = async (fieldKey: string, rawFile: File | undefined) => {
+    if (!rawFile) return;
     setUploadingKey(fieldKey);
     setError("");
     try {
+      let fileToUpload = rawFile;
+      let originalBytes = rawFile.size;
+      let compressedBytes = rawFile.size;
+      let previewUrl = "";
+
+      if (rawFile.type.startsWith("image/")) {
+        const compressed = await compressImageToKB(rawFile, {
+          targetMaxKB: 160,
+          maxDimension: 1400,
+        });
+        fileToUpload = compressed.file;
+        originalBytes = compressed.originalBytes;
+        compressedBytes = compressed.compressedBytes;
+        previewUrl = compressed.previewUrl;
+      }
+
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", fileToUpload);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "File upload failed.");
       } else {
         setVal(fieldKey, data.url);
+        setUploadMeta((prev) => ({
+          ...prev,
+          [fieldKey]: {
+            originalSize: originalBytes,
+            compressedSize: compressedBytes,
+            previewUrl: previewUrl || data.url,
+          },
+        }));
       }
     } catch {
-      setError("Upload failed.");
+      setError("Image compression or upload failed.");
     } finally {
       setUploadingKey(null);
     }
@@ -82,11 +115,39 @@ export function DynamicRecruitmentForm({
     if (submitting || uploadingKey) return;
     setSubmitting(true);
     setError("");
+
+    // Merge "Other" custom text values for RADIO_WITH_OTHER fields
+    const finalAnswers: Record<string, unknown> = { ...answers };
+    for (const f of fields) {
+      if (f.type === "RADIO_WITH_OTHER" && finalAnswers[f.fieldKey] === "__OTHER__") {
+        const custom = (otherInputs[f.fieldKey] || "").trim();
+        if (f.isRequired && !custom) {
+          setError(
+            lang === "bn"
+              ? `অনুগ্রহ করে "${f.labelBn}" ফিল্ডে আপনার পেশা লিখুন।`
+              : `Please specify details for "${f.labelEn}".`
+          );
+          setSubmitting(false);
+          return;
+        }
+        finalAnswers[f.fieldKey] = custom ? `Other: ${custom}` : "Other";
+      }
+      if (f.type === "FILE" && f.isRequired && !finalAnswers[f.fieldKey]) {
+        setError(
+          lang === "bn"
+            ? `অনুগ্রহ করে "${f.labelBn}" আপলোড করুন।`
+            : `Please upload "${f.labelEn}".`
+        );
+        setSubmitting(false);
+        return;
+      }
+    }
+
     try {
       const res = await fetch("/api/recruitment/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({ answers: finalAnswers }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -112,8 +173,8 @@ export function DynamicRecruitmentForm({
         </h2>
         <p className="text-sm text-[var(--text-muted)] max-w-lg mx-auto">
           {lang === "bn"
-            ? "বৌদ্ধ ছায়াঙ্গনের নির্বাহী কমিটি আপনার তথ্য পর্যালোচনা করে শীঘ্রই যোগাযোগ করবে। লগইন করে সদস্য পোর্টাল থেকে আবেদনের অবস্থা দেখতে পারবেন।"
-            : "Our executive committee will review your application and contact you soon. You can also track your application status from the Member Portal."}
+            ? "বৌদ্ধ ছায়াঙ্গনের নির্বাহী কমিটি আপনার তথ্য পর্যালোচনা করে শীঘ্রই যোগাযোগ করবে। প্রয়োজনে সাধারণ সম্পাদক (+8801834 882610)-এর সাথে যোগাযোগ করতে পারবেন।"
+            : "Our executive committee will review your application and contact you soon."}
         </p>
         <div className="inline-block px-4 py-1.5 rounded-full text-xs font-mono bg-[var(--surface-muted)] border border-[var(--border)]">
           Ref: {submittedId}
@@ -134,6 +195,7 @@ export function DynamicRecruitmentForm({
         const helpText = lang === "bn" ? field.helpTextBn : field.helpTextEn;
         const inputId = `field-${field.fieldKey}`;
         const helpId = helpText ? `help-${field.fieldKey}` : undefined;
+
         let options: string[] = [];
         if (field.optionsJson) {
           try {
@@ -167,6 +229,73 @@ export function DynamicRecruitmentForm({
                 </span>
               </label>
             </div>
+          );
+        }
+
+        if (field.type === "RADIO" || field.type === "RADIO_WITH_OTHER") {
+          const currentVal = String(answers[field.fieldKey] || "");
+          return (
+            <fieldset key={field.id} className="space-y-2">
+              <legend className="text-sm font-medium">
+                {label}
+                {field.isRequired && (
+                  <span className="text-[var(--danger)] ml-1">*</span>
+                )}
+              </legend>
+              <div className="space-y-2">
+                {options.map((opt) => (
+                  <label
+                    key={opt}
+                    className="flex items-center gap-2.5 p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/50 text-sm cursor-pointer hover:border-[var(--saffron)]"
+                  >
+                    <input
+                      type="radio"
+                      name={field.fieldKey}
+                      value={opt}
+                      required={field.isRequired}
+                      checked={currentVal === opt}
+                      onChange={() => setVal(field.fieldKey, opt)}
+                    />
+                    <span>{opt}</span>
+                  </label>
+                ))}
+
+                {field.type === "RADIO_WITH_OTHER" && (
+                  <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/50 space-y-2">
+                    <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                      <input
+                        type="radio"
+                        name={field.fieldKey}
+                        value="__OTHER__"
+                        required={field.isRequired}
+                        checked={currentVal === "__OTHER__"}
+                        onChange={() => setVal(field.fieldKey, "__OTHER__")}
+                      />
+                      <span>{lang === "bn" ? "অন্যান্য (Other):" : "Other:"}</span>
+                    </label>
+                    {currentVal === "__OTHER__" && (
+                      <input
+                        type="text"
+                        required={field.isRequired}
+                        value={otherInputs[field.fieldKey] || ""}
+                        onChange={(e) =>
+                          setOtherInputs((prev) => ({
+                            ...prev,
+                            [field.fieldKey]: e.target.value,
+                          }))
+                        }
+                        placeholder={
+                          lang === "bn"
+                            ? "আপনার পেশা উল্লেখ করুন..."
+                            : "Specify your occupation..."
+                        }
+                        className="bc-input"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            </fieldset>
           );
         }
 
@@ -209,6 +338,8 @@ export function DynamicRecruitmentForm({
           );
         }
 
+        const meta = uploadMeta[field.fieldKey];
+
         return (
           <div key={field.id} className="space-y-1">
             <label htmlFor={inputId} className="block text-sm font-medium">
@@ -229,7 +360,7 @@ export function DynamicRecruitmentForm({
               <textarea
                 id={inputId}
                 name={field.fieldKey}
-                rows={4}
+                rows={3}
                 required={field.isRequired}
                 aria-describedby={helpId}
                 placeholder={placeholder}
@@ -258,20 +389,20 @@ export function DynamicRecruitmentForm({
               </select>
             ) : field.type === "FILE" ? (
               <div className="space-y-2">
-                <label className="flex items-center justify-center gap-2 p-4 rounded-xl border-2 border-dashed border-[var(--border)] hover:border-[var(--saffron)] cursor-pointer bg-[var(--surface-muted)]/50 text-sm">
-                  <Upload className="w-4 h-4 text-[var(--saffron)]" />
+                <label className="flex flex-col sm:flex-row items-center justify-center gap-2 p-4 rounded-xl border-2 border-dashed border-[var(--border)] hover:border-[var(--saffron)] cursor-pointer bg-[var(--surface-muted)]/50 text-sm text-center">
+                  <Upload className="w-4 h-4 text-[var(--saffron)] shrink-0" />
                   <span>
                     {uploadingKey === field.fieldKey
                       ? lang === "bn"
-                        ? "আপলোড হচ্ছে..."
-                        : "Uploading..."
+                        ? "ছবি অপ্টিমাইজ ও আপলোড হচ্ছে..."
+                        : "Optimizing & uploading image..."
                       : answers[field.fieldKey]
                         ? lang === "bn"
-                          ? "ফাইল সংযুক্ত হয়েছে (পরিবর্তন করতে ক্লিক করুন)"
-                          : "File attached (Click to replace)"
+                          ? "ছবি সংযুক্ত হয়েছে (পরিবর্তন করতে ক্লিক করুন)"
+                          : "Image uploaded (Click to replace)"
                         : lang === "bn"
-                          ? "ফাইল / ছবি বাছাই করুন"
-                          : "Choose file / photo"}
+                          ? "ছবি নির্বাচন করুন (স্বয়ংক্রিয়ভাবে মান ঠিক রেখে KB-তে কনভার্ট হবে)"
+                          : "Select image (auto-compressed to KB with high quality)"}
                   </span>
                   <input
                     id={inputId}
@@ -283,12 +414,32 @@ export function DynamicRecruitmentForm({
                     }
                   />
                 </label>
-                {typeof answers[field.fieldKey] === "string" &&
-                  answers[field.fieldKey] && (
-                    <div className="text-xs text-[var(--emerald)] font-medium">
-                      ✓ {String(answers[field.fieldKey])}
+
+                {meta && (
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--emerald)]/30">
+                    {meta.previewUrl && (
+                      <img
+                        src={meta.previewUrl}
+                        alt="Uploaded preview"
+                        className="w-14 h-14 rounded-lg object-cover border border-[var(--border)] shrink-0"
+                      />
+                    )}
+                    <div className="text-xs space-y-0.5">
+                      <div className="font-semibold text-[var(--emerald)] flex items-center gap-1">
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        {lang === "bn"
+                          ? "কোয়ালিটি বজায় রেখে কম্প্রেস সম্পন্ন"
+                          : "Optimized with crisp quality"}
+                      </div>
+                      <div className="text-[var(--text-muted)]">
+                        {formatBytesKB(meta.originalSize)} →{" "}
+                        <strong className="text-[var(--text)]">
+                          {formatBytesKB(meta.compressedSize)}
+                        </strong>
+                      </div>
                     </div>
-                  )}
+                  </div>
+                )}
               </div>
             ) : (
               <input

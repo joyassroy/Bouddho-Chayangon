@@ -74,14 +74,32 @@ async function JoinContent() {
       {campaign.isOpen ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Guidelines Sidebar */}
-          <aside className="lg:col-span-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-6 space-y-4">
-            <h2 className="font-display text-lg font-bold flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-[var(--saffron)]" />
-              {lang === "bn" ? "আবেদনের নির্দেশনা" : "Guidelines"}
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] whitespace-pre-line leading-relaxed">
-              {lang === "bn" ? campaign.guidelinesBn : campaign.guidelinesEn}
-            </p>
+          <aside className="lg:col-span-4 space-y-5">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-6 space-y-4">
+              <h2 className="font-display text-lg font-bold flex items-center gap-2">
+                <CheckCircle className="w-5 h-5 text-[var(--saffron)]" />
+                {lang === "bn" ? "নির্দেশনা ও সদস্য ফি" : "Guidelines & Fees"}
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--text-muted)] whitespace-pre-line leading-relaxed">
+                {lang === "bn" ? campaign.guidelinesBn : campaign.guidelinesEn}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
+              <h3 className="font-display text-base font-bold text-[var(--maroon)]">
+                {lang === "bn"
+                  ? "বৌদ্ধ ছায়াঙ্গনের প্রধান কার্যক্রমসমূহ"
+                  : "Main Activities"}
+              </h3>
+              <ul className="text-xs text-[var(--text-muted)] space-y-1.5 leading-relaxed">
+                <li>১। বৌদ্ধ ছায়াঙ্গন মেধাবৃত্তি প্রতিযোগিতার আয়োজন।</li>
+                <li>২। গরীব ও সুবিধাবঞ্চিত শিক্ষার্থীদের শিক্ষা সামগ্রী ও সহায়তা।</li>
+                <li>৩। চিকিৎসা সেবায় আর্থিক ও কায়িক সহায়তা এবং বিনামূল্যে রক্তদান।</li>
+                <li>৪। বুদ্ধ পূর্ণিমা, মধু পূর্ণিমা ও প্রবারণা পূর্ণিমাসহ সকল ধর্মীয় উৎসব পালন।</li>
+                <li>৫। অনাথ আশ্রম ও দুর্যোগে খাদ্য/সামগ্রী বিতরণ ও বৃক্ষরোপণ।</li>
+                <li>৬। বিভিন্ন বিহার ও জাতীয় বৌদ্ধ সংগঠনের আয়োজনে স্বেচ্ছাসেবক সেবা।</li>
+              </ul>
+            </div>
           </aside>
 
           {/* Dynamic Admin-Configured Form */}

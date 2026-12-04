@@ -229,15 +229,25 @@ export function AdminApplicationsPanel({
                       {k}
                     </div>
                     <div className="text-[var(--text)] break-all">
-                      {typeof v === "string" && v.startsWith("/uploads/") ? (
-                        <a
-                          href={v}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="underline font-semibold text-[var(--emerald)]"
-                        >
-                          View Uploaded File ({v})
-                        </a>
+                      {typeof v === "string" &&
+                      (v.startsWith("/uploads/") || v.startsWith("data:image/")) ? (
+                        <div className="space-y-2 pt-1">
+                          <img
+                            src={v}
+                            alt={k}
+                            className="max-h-48 rounded-lg border border-[var(--border)] object-contain"
+                          />
+                          {v.startsWith("/uploads/") && (
+                            <a
+                              href={v}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-block underline font-semibold text-[var(--emerald)]"
+                            >
+                              Open Full File ({v})
+                            </a>
+                          )}
+                        </div>
                       ) : Array.isArray(v) ? (
                         v.join(", ")
                       ) : (

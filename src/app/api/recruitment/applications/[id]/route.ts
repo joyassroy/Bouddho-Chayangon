@@ -64,13 +64,21 @@ export async function PATCH(
       const bloodGroup =
         typeof answers.blood_group === "string" ? answers.blood_group : null;
       const upazila =
-        typeof answers.area_upazila === "string" ? answers.area_upazila : null;
+        typeof answers.area_upazila === "string"
+          ? answers.area_upazila
+          : typeof answers.present_address === "string"
+            ? answers.present_address.slice(0, 60)
+            : null;
       const wing =
         typeof answers.preferred_wing === "string"
           ? answers.preferred_wing
-          : "সাধারণ বিভাগ";
+          : "সাধারণ সদস্য";
       const avatarUrl =
-        typeof answers.photo_upload === "string" ? answers.photo_upload : null;
+        typeof answers.applicant_photo === "string"
+          ? answers.applicant_photo
+          : typeof answers.photo_upload === "string"
+            ? answers.photo_upload
+            : null;
 
       if (!targetUser) {
         const count = await prisma.memberProfile.count();

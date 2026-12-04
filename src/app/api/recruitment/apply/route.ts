@@ -63,10 +63,14 @@ export async function POST(req: Request) {
     };
 
     const applicantName =
-      findByTypeOrKey(["full_name", "name"], "TEXT") || "আবেদনকারী";
+      findByTypeOrKey(
+        ["applicant_name_bn", "applicant_name_en", "full_name", "name"],
+        "TEXT"
+      ) || "আবেদনকারী";
     const applicantEmail =
       findByTypeOrKey(["email"], "EMAIL").toLowerCase() || "no-email@provided.local";
-    const applicantPhone = findByTypeOrKey(["phone", "mobile"], "PHONE") || "N/A";
+    const applicantPhone =
+      findByTypeOrKey(["mobile_no", "phone", "mobile"], "PHONE") || "N/A";
 
     const user = await getSessionUser();
 

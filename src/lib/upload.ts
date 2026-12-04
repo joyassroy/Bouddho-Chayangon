@@ -33,21 +33,43 @@ export async function saveUploadedFile(file: File): Promise<{
     path.extname(file.name).toLowerCase() ||
     (file.type === "application/pdf"
       ? ".pdf"
-      : file.type.startsWith("video/")
-        ? ".mp4"
-        : ".jpg");
+      : file.type === "image/webp"
+        ? ".webp"
+        : file.type.startsWith("video/")
+          ? ".mp4"
+          : ".jpg");
 
   const safeName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
-  const uploadDir = path.join(process.cwd(), "public", "uploads");
-  await mkdir(uploadDir, { recursive: true });
-
   const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(uploadDir, safeName), buffer);
 
-  return {
-    url: `/uploads/${safeName}`,
-    originalName: file.name,
-    size: file.size,
-    mimeType: file.type,
-  };
+  try {
+    // On Vercel serverless, filesystem is read-only; try local disk first
+    if (process.env.VERCEL === "1") {
+      throw new Error("EROFS");
+    }
+    const uploadDir = path.join(process.cwd(), "public", "uploads");
+    await mkdir(uploadDir, { recursive: true });
+    await writeFile(path.join(uploadDir, safeName), buffer);
+
+    return {
+      url: `/uploads/${safeName}`,
+      originalName: file.name,
+      size: file.size,
+      mimeType: file.type,
+    };
+  } catch {
+    // Fallback for read-only serverless runtimes: embed compact compressed image safely
+    if (file.size <= 500 * 1024) {
+      const dataUrl = `data:${file.type};base64,${buffer.toString("base64")}`;
+      return {
+        url: dataUrl,
+        originalName: file.name,
+        size: file.size,
+        mimeType: file.type,
+      };
+    }
+    throw new Error(
+      "Server filesystem is read-only; please upload a compressed image under 500 KB."
+    );
+  }
 }
