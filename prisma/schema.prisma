@@ -1,0 +1,233 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  role         String         @default("MEMBER") // MEMBER | MODERATOR | ADMIN | SUPER_ADMIN
+  avatarUrl    String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  profile      MemberProfile?
+  posts        Post[]
+  comments     Comment[]
+  reactions    Reaction[]
+  bookmarks    Bookmark[]
+  applications RecruitmentApplication[] @relation("ApplicantUser")
+  reviewedApps RecruitmentApplication[] @relation("ReviewerUser")
+}
+
+model MemberProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  memberCode     String   @unique
+  designation    String   @default("সাধারণ সদস্য")
+  designationEn  String   @default("General Member")
+  wing           String   @default("সাংস্কৃতিক ও ধর্মীয়")
+  phone          String?
+  bloodGroup     String?
+  district       String?  @default("চট্টগ্রাম")
+  upazila        String?
+  bio            String?
+  isCommittee    Boolean  @default(false)
+  committeeOrder Int      @default(99)
+  status         String   @default("ACTIVE") // ACTIVE | SUSPENDED
+  joinedAt       DateTime @default(now())
+}
+
+model Category {
+  id          String @id @default(cuid())
+  slug        String @unique
+  nameBn      String
+  nameEn      String
+  accentColor String @default("#C87D16")
+  order       Int    @default(0)
+  posts       Post[]
+}
+
+model Post {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  titleBn     String
+  titleEn     String
+  excerptBn   String
+  excerptEn   String
+  contentBn   String
+  contentEn   String
+  type        String     @default("POST") // POST | VLOG | PHOTO_STORY | NOTICE
+  coverImage  String?
+  videoUrl    String?
+  embedType   String     @default("NONE") // NONE | YOUTUBE | FACEBOOK | DIRECT_VIDEO
+  seriesName  String?
+  duration    String?
+  fbSourceUrl String?
+  isPinned    Boolean    @default(false)
+  status      String     @default("PUBLISHED") // DRAFT | PUBLISHED
+  viewCount   Int        @default(0)
+  publishedAt DateTime   @default(now())
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  authorId    String
+  author      User       @relation(fields: [authorId], references: [id])
+  categoryId  String
+  category    Category   @relation(fields: [categoryId], references: [id])
+  comments    Comment[]
+  reactions   Reaction[]
+  bookmarks   Bookmark[]
+}
+
+model Reaction {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   @default("SADHU") // SADHU | LOVE | INSPIRE
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  postId     String
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body       String
+  isApproved Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model Event {
+  id               String              @id @default(cuid())
+  slug             String              @unique
+  titleBn          String
+  titleEn          String
+  descriptionBn    String
+  descriptionEn    String
+  locationBn       String
+  locationEn       String
+  eventDate        DateTime
+  bannerImage      String?
+  categoryLabel    String              @default("ধর্মীয় ও সাংস্কৃতিক")
+  registrationOpen Boolean             @default(true)
+  createdAt        DateTime            @default(now())
+  registrations    EventRegistration[]
+}
+
+model EventRegistration {
+  id            String   @id @default(cuid())
+  eventId       String
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId        String?
+  applicantName String
+  phone         String
+  email         String?
+  notes         String?
+  ticketCode    String   @unique
+  createdAt     DateTime @default(now())
+}
+
+model RecruitmentCampaign {
+  id             String                   @id @default(cuid())
+  titleBn        String
+  titleEn        String
+  descriptionBn  String
+  descriptionEn  String
+  guidelinesBn   String
+  guidelinesEn   String
+  closedNoticeBn String                   @default("বর্তমানে নতুন সদস্য সংগ্রহ কার্যক্রম সাময়িকভাবে বন্ধ রয়েছে। পরবর্তী বিজ্ঞপ্তির জন্য আমাদের পেজে নজর রাখুন।")
+  closedNoticeEn String                   @default("Member recruitment is currently closed. Please stay tuned for our next intake announcement.")
+  isOpen         Boolean                  @default(true)
+  startsAt       DateTime                 @default(now())
+  endsAt         DateTime?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  fields         RecruitmentField[]
+  applications   RecruitmentApplication[]
+}
+
+model RecruitmentField {
+  id            String              @id @default(cuid())
+  campaignId    String
+  campaign      RecruitmentCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  fieldKey      String
+  labelBn       String
+  labelEn       String
+  placeholderBn String?
+  placeholderEn String?
+  helpTextBn    String?
+  helpTextEn    String?
+  type          String              // TEXT | TEXTAREA | EMAIL | PHONE | SELECT | MULTISELECT | DATE | FILE | CHECKBOX
+  optionsJson   String?             // JSON array of strings for SELECT / MULTISELECT
+  isRequired    Boolean             @default(false)
+  isActive      Boolean             @default(true)
+  order         Int                 @default(0)
+
+  @@unique([campaignId, fieldKey])
+}
+
+model RecruitmentApplication {
+  id             String              @id @default(cuid())
+  campaignId     String
+  campaign       RecruitmentCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?               @relation("ApplicantUser", fields: [userId], references: [id], onDelete: SetNull)
+  applicantName  String
+  applicantEmail String
+  applicantPhone String
+  answersJson    String              // JSON map of fieldKey -> value (or uploaded file path)
+  status         String              @default("PENDING") // PENDING | SHORTLISTED | INTERVIEW | APPROVED | REJECTED
+  reviewerNotes  String?
+  reviewedById   String?
+  reviewedBy     User?               @relation("ReviewerUser", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+}
+
+model SiteSettings {
+  id                String  @id @default("default")
+  orgNameBn         String  @default("বৌদ্ধ ছায়াঙ্গন")
+  orgNameEn         String  @default("Bouddho Chayangon")
+  taglineBn         String  @default("বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন • চট্টগ্রাম")
+  taglineEn         String  @default("Buddhist Religious, Social & Cultural Organization • Chattogram")
+  heroTitleBn       String  @default("মৈত্রী, প্রজ্ঞা ও সংস্কৃতির আলোয় আলোকিত সমাজ")
+  heroTitleEn       String  @default("Illuminating Society with Metta, Wisdom & Heritage")
+  heroSubtitleBn    String  @default("বৌদ্ধ ধর্মের প্রচার-প্রসার, যুবসমাজকে সংঘবদ্ধ করা এবং ধর্মীয়, শিক্ষামূলক ও মানবকল্যাণমূলক কর্মকাণ্ডে নিবেদিত একটি অলাভজনক সংগঠন।")
+  heroSubtitleEn    String  @default("Dedicated to propagating Dhamma values, uniting Buddhist youth, and advancing religious, educational, and humanitarian initiatives.")
+  noticeTickerBn    String  @default("আসন্ন যুগপূর্তি উৎসব ও বন্দনা-গাথা-সূত্রপাঠ প্রতিযোগিতা ২০২৬-এর প্রস্তুতি চলছে • নতুন সদস্য সংগ্রহ কার্যক্রম চলমান রয়েছে!")
+  noticeTickerEn    String  @default("Preparations underway for Jubilee Festival & Vandana-Gatha-Sutta Competition 2026 • Member recruitment is currently open!")
+  aboutBn           String  @default("চট্টগ্রামের ঐতিহ্যবাহী বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন ‘বৌদ্ধ ছায়াঙ্গন’ দীর্ঘদিন ধরে যুবসমাজকে নৈতিকতা, বৌদ্ধ সংস্কৃতি ও মানবসেবায় উদ্বুদ্ধ করে আসছে।")
+  aboutEn           String  @default("Bouddho Chayangon is a Chattogram-based Buddhist religious, social, and cultural organization fostering ethical youth leadership, Dhamma heritage, and community service.")
+  addressBn         String  @default("চট্টগ্রাম, বাংলাদেশ")
+  addressEn         String  @default("Chattogram, Bangladesh")
+  contactEmail      String  @default("contact@bouddhochayangon.org")
+  contactPhone      String  @default("+880 1800-000000")
+  facebookUrl       String  @default("https://www.facebook.com/profile.php?id=100007961986569")
+  youtubeUrl        String  @default("https://www.youtube.com")
+  statsMembers      Int     @default(350)
+  statsEvents       Int     @default(85)
+  statsScholarships Int     @default(140)
+  statsWelfare      Int     @default(60)
+}

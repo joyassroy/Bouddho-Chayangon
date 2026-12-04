@@ -1,0 +1,135 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { getServerLang } from "@/lib/i18n";
+import { getSessionUser, isAdminRole } from "@/lib/auth";
+import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
+
+async function AdminContent() {
+  const [lang, user] = await Promise.all([getServerLang(), getSessionUser()]);
+  if (!user) {
+    redirect("/login?next=/admin");
+  }
+  if (!isAdminRole(user.role)) {
+    redirect("/dashboard");
+  }
+
+  const [posts, categories, campaign, applications, members, events, settings] =
+    await Promise.all([
+      prisma.post.findMany({
+        include: { category: { select: { id: true, nameBn: true, nameEn: true } } },
+        orderBy: [{ isPinned: "desc" }, { publishedAt: "desc" }],
+      }),
+      prisma.category.findMany({ orderBy: { order: "asc" } }),
+      prisma.recruitmentCampaign.findFirst({
+        include: { fields: { orderBy: { order: "asc" } } },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.recruitmentApplication.findMany({
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.user.findMany({
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          profile: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.event.findMany({
+        include: { _count: { select: { registrations: true } } },
+        orderBy: { eventDate: "asc" },
+      }),
+      prisma.siteSettings.findUnique({ where: { id: "default" } }),
+    ]);
+
+  return (
+    <AdminDashboardClient
+      lang={lang}
+      adminName={user.name}
+      posts={posts.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        titleBn: p.titleBn,
+        titleEn: p.titleEn,
+        type: p.type,
+        status: p.status,
+        isPinned: p.isPinned,
+        viewCount: p.viewCount,
+        publishedAt: p.publishedAt.toISOString(),
+        category: p.category,
+      }))}
+      categories={categories}
+      campaign={
+        campaign
+          ? {
+              ...campaign,
+              endsAt: campaign.endsAt ? campaign.endsAt.toISOString() : null,
+            }
+          : null
+      }
+      applications={applications.map((a) => ({
+        id: a.id,
+        applicantName: a.applicantName,
+        applicantEmail: a.applicantEmail,
+        applicantPhone: a.applicantPhone,
+        answersJson: a.answersJson,
+        status: a.status,
+        reviewerNotes: a.reviewerNotes,
+        createdAt: a.createdAt.toISOString(),
+      }))}
+      members={members}
+      events={events.map((e) => ({
+        id: e.id,
+        titleBn: e.titleBn,
+        titleEn: e.titleEn,
+        locationBn: e.locationBn,
+        eventDate: e.eventDate.toISOString(),
+        categoryLabel: e.categoryLabel,
+        registrationOpen: e.registrationOpen,
+        _count: e._count,
+      }))}
+      settings={
+        settings || {
+          orgNameBn: "বৌদ্ধ ছায়াঙ্গন",
+          orgNameEn: "Bouddho Chayangon",
+          taglineBn: "",
+          taglineEn: "",
+          heroTitleBn: "",
+          heroTitleEn: "",
+          heroSubtitleBn: "",
+          heroSubtitleEn: "",
+          noticeTickerBn: "",
+          noticeTickerEn: "",
+          aboutBn: "",
+          aboutEn: "",
+          addressBn: "",
+          contactEmail: "",
+          contactPhone: "",
+          facebookUrl: "",
+          youtubeUrl: "",
+          statsMembers: 0,
+          statsEvents: 0,
+          statsScholarships: 0,
+          statsWelfare: 0,
+        }
+      }
+    />
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 py-12 text-sm text-[var(--text-muted)]">
+          অ্যাডমিন প্যানেল লোড হচ্ছে...
+        </div>
+      }
+    >
+      <AdminContent />
+    </Suspense>
+  );
+}

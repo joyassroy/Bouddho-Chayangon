@@ -1,26 +1,266 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Sacred Buddhist Heritage Tokens (Light & Dark) */
+  --bg-light: #faf7f2;
+  --bg-dark: #12100e;
+  --surface-light: #ffffff;
+  --surface-dark: #1c1916;
+  --surface-muted-light: #f3ece1;
+  --surface-muted-dark: #26211c;
+
+  --text-light: #1f1d1a;
+  --text-dark: #f5f0e8;
+  --text-muted-light: #5c5449;
+  --text-muted-dark: #c0b6a6;
+
+  --border-light: #e5dac9;
+  --border-dark: #362f28;
+
+  --saffron-light: #b86b0b; /* >= 4.5:1 with white text */
+  --saffron-dark: #f59e0b;
+  --saffron-text-light: #ffffff;
+  --saffron-text-dark: #141008;
+
+  --maroon-light: #6b1d2f;
+  --maroon-dark: #9f2b46;
+
+  --emerald-light: #1e5c4d;
+  --emerald-dark: #3d8b76;
+
+  --danger-light: #b91c1c;
+  --danger-dark: #f87171;
+
+  --scrollbar-track-light: #efe7da;
+  --scrollbar-track-dark: #1c1916;
+  --scrollbar-thumb-light: #b3a38e;
+  --scrollbar-thumb-dark: #5c5043;
+
+  /* Default resolved (light fallback for older browsers) */
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-muted: var(--surface-muted-light);
+  --text: var(--text-light);
+  --text-muted: var(--text-muted-light);
+  --border: var(--border-light);
+  --saffron: var(--saffron-light);
+  --saffron-text: var(--saffron-text-light);
+  --maroon: var(--maroon-light);
+  --emerald: var(--emerald-light);
+  --danger: var(--danger-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  color-scheme: light dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-muted: var(--surface-muted-dark);
+    --text: var(--text-dark);
+    --text-muted: var(--text-muted-dark);
+    --border: var(--border-dark);
+    --saffron: var(--saffron-dark);
+    --saffron-text: var(--saffron-text-dark);
+    --maroon: var(--maroon-dark);
+    --emerald: var(--emerald-dark);
+    --danger: var(--danger-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
   }
 }
 
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  --bg: var(--bg-dark);
+  --surface: var(--surface-dark);
+  --surface-muted: var(--surface-muted-dark);
+  --text: var(--text-dark);
+  --text-muted: var(--text-muted-dark);
+  --border: var(--border-dark);
+  --saffron: var(--saffron-dark);
+  --saffron-text: var(--saffron-text-dark);
+  --maroon: var(--maroon-dark);
+  --emerald: var(--emerald-dark);
+  --danger: var(--danger-dark);
+  --scrollbar-track: var(--scrollbar-track-dark);
+  --scrollbar-thumb: var(--scrollbar-thumb-dark);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+    --text: light-dark(var(--text-light), var(--text-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --saffron: light-dark(var(--saffron-light), var(--saffron-dark));
+    --saffron-text: light-dark(var(--saffron-text-light), var(--saffron-text-dark));
+    --maroon: light-dark(var(--maroon-light), var(--maroon-dark));
+    --emerald: light-dark(var(--emerald-light), var(--emerald-dark));
+    --danger: light-dark(var(--danger-light), var(--danger-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+}
+
+:root {
+  accent-color: var(--saffron);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-bn-sans), var(--font-en-sans), system-ui, sans-serif;
+  --font-serif: var(--font-bn-serif), var(--font-en-serif), Georgia, serif;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-bn-sans), var(--font-en-sans), system-ui, sans-serif;
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-bn-serif), var(--font-en-serif), Georgia, serif;
+}
+
+/* Accessible focus outlines */
+:focus-visible {
+  outline: 3px solid var(--saffron);
+  outline-offset: 2px;
+}
+
+/* Native <dialog> modal scroll lock & backdrop per Modern Web Guidance */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0;
+  max-width: min(92vw, 40rem);
+  width: 100%;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 12, 10, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+/* Non-intrusive form validation using :user-invalid */
+.bc-input {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  min-height: 46px;
+  width: 100%;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bc-input:focus {
+  border-color: var(--saffron);
+}
+
+.bc-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--danger);
+}
+
+.bc-input:is(:user-invalid, .user-invalid-fallback) + .bc-field-error {
+  display: flex;
+}
+
+.bc-field-error {
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--danger);
+  font-size: 0.85rem;
+  margin-top: 0.3rem;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Marquee notice ticker */
+@keyframes bc-ticker {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.bc-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: bc-ticker 32s linear infinite;
+}
+
+.bc-ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-ticker-track {
+    animation: none;
+  }
+}
+
+/* Subtle sacred lattice pattern */
+.sacred-pattern {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--saffron) 18%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+}
+
+@media (forced-colors: active) {
+  .bc-card {
+    border: 1px solid CanvasText;
+  }
 }
