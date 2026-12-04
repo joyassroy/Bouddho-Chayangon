@@ -9,6 +9,7 @@ import {
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { PublicChromeWrapper } from "@/components/PublicChromeWrapper";
 
 const notoSansBn = Noto_Sans_Bengali({
   variable: "--font-bn-sans",
@@ -67,20 +68,28 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
-        <Suspense
-          fallback={
-            <header className="h-20 border-b border-[var(--border)] bg-[var(--surface)]" />
-          }
-        >
-          <Navbar />
+        <Suspense fallback={null}>
+          <PublicChromeWrapper>
+            <Suspense
+              fallback={
+                <header className="h-20 border-b border-[var(--border)] bg-[var(--surface)]" />
+              }
+            >
+              <Navbar />
+            </Suspense>
+          </PublicChromeWrapper>
         </Suspense>
         <main className="flex-1">{children}</main>
-        <Suspense
-          fallback={
-            <footer className="h-40 border-t border-[var(--border)] bg-[var(--surface-muted)]" />
-          }
-        >
-          <Footer />
+        <Suspense fallback={null}>
+          <PublicChromeWrapper>
+            <Suspense
+              fallback={
+                <footer className="h-40 border-t border-[var(--border)] bg-[var(--surface-muted)]" />
+              }
+            >
+              <Footer />
+            </Suspense>
+          </PublicChromeWrapper>
         </Suspense>
       </body>
     </html>
