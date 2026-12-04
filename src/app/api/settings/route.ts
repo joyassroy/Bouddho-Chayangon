@@ -56,6 +56,14 @@ export async function PATCH(req: Request) {
                   : JSON.stringify(body.heroImagesJson),
             }
           : {}),
+        ...(body.pagesJson !== undefined
+          ? {
+              pagesJson:
+                typeof body.pagesJson === "string"
+                  ? body.pagesJson
+                  : JSON.stringify(body.pagesJson),
+            }
+          : {}),
       },
       create: { id: "default" },
     });

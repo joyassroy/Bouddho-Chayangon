@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Mail, MapPin, Phone, MessageCircle, ExternalLink } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
+import { parsePagesConfig } from "@/lib/pages-config";
 import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function ContactContent() {
@@ -10,6 +11,8 @@ async function ContactContent() {
     getServerLang(),
     prisma.siteSettings.findUnique({ where: { id: "default" } }),
   ]);
+
+  const contactData = parsePagesConfig(settings?.pagesJson).contact;
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -21,9 +24,7 @@ async function ContactContent() {
           {lang === "bn" ? "যোগাযোগ" : "Contact Bouddho Chayangon"}
         </h1>
         <p className="text-sm text-[var(--text-muted)] mt-1">
-          {lang === "bn"
-            ? "সংগঠনের কার্যক্রম, সদস্যপদ, মেধাবৃত্তি, চিকিৎসা ও শিক্ষা সহায়তা সংক্রান্ত যেকোনো তথ্যের জন্য যোগাযোগ করুন।"
-            : "Reach out regarding membership, scholarships, medical/education support, or cultural events."}
+          {lang === "bn" ? contactData.subtitleBn : contactData.subtitleEn}
         </p>
       </div>
 
@@ -54,7 +55,9 @@ async function ContactContent() {
                     ? "সাধারণ সম্পাদক (হোয়াটসঅ্যাপ ও ফোন)"
                     : "General Secretary (WhatsApp & Phone)"}
                 </div>
-                <div className="text-[var(--text-muted)]">+880 1834-882610</div>
+                <div className="text-[var(--text-muted)]">
+                  {contactData.whatsappPhone}
+                </div>
               </div>
             </div>
 
@@ -85,9 +88,7 @@ async function ContactContent() {
             {lang === "bn" ? "সোশ্যাল ও সদস্যপদ লিংক" : "Social & Quick Links"}
           </h2>
           <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-            {lang === "bn"
-              ? "বৌদ্ধ ছায়াঙ্গনের প্রতিদিনের আপডেট, ভ্লগ ও লাইভ অনুষ্ঠান দেখতে আমাদের অফিশিয়াল ফেসবুক পেজের সাথে যুক্ত থাকুন অথবা নতুন সদস্য হিসেবে আবেদন করুন।"
-              : "Follow our official Facebook page for daily updates and vlogs, or apply directly to join as a member."}
+            {lang === "bn" ? contactData.socialNoteBn : contactData.socialNoteEn}
           </p>
 
           <div className="flex flex-wrap gap-3">

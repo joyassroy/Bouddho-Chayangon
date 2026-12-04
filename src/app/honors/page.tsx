@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Award } from "lucide-react";
+import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
+import { parsePagesConfig } from "@/lib/pages-config";
+import { AutoImageSlider } from "@/components/AutoImageSlider";
 import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function HonorsContent({
@@ -9,32 +12,18 @@ async function HonorsContent({
 }: {
   searchParams: Promise<{ year?: string }>;
 }) {
-  const [lang, params] = await Promise.all([getServerLang(), searchParams]);
+  const [lang, params, settings] = await Promise.all([
+    getServerLang(),
+    searchParams,
+    prisma.siteSettings.findUnique({ where: { id: "default" } }),
+  ]);
   const year = params.year || "ALL";
+  const honorsData = parsePagesConfig(settings?.pagesJson).honors;
+  const honorsList = honorsData.items;
 
-  const honorsList = [
-    {
-      year: "2026",
-      titleBn: "যুগপূর্তি ও প্রতিষ্ঠাবার্ষিকী গুণীজন সংবর্ধনা ২০২৬",
-      titleEn: "Jubilee & Anniversary Felicitation Ceremony 2026",
-      descBn: "শিক্ষা, সমাজসেবা ও বৌদ্ধ সংস্কৃতিতে অবদান রাখা বিশিষ্ট ব্যক্তিবর্গ ও মেধাবৃত্তি বিজয়ীদের সংবর্ধনা।",
-      descEn: "Honoring distinguished community contributors and merit scholarship recipients.",
-    },
-    {
-      year: "2025",
-      titleBn: "মেধাবৃত্তি ও কৃতি শিক্ষার্থী সম্মাননা ২০২৫",
-      titleEn: "Merit Scholarship & Top Scholars Honor 2025",
-      descBn: "বন্দনা, গাথা ও সূত্রপাঠ প্রতিযোগিতা এবং মেধাবৃত্তি পরীক্ষায় উত্তীর্ণ শিক্ষার্থীদের পুরস্কার ও সনদ প্রদান।",
-      descEn: "Awarding crests, certificates, and scholarships to recitation and merit exam winners.",
-    },
-    {
-      year: "2024",
-      titleBn: "বৌদ্ধ ছায়াঙ্গন মানবিক ও স্বেচ্ছাসেবী সম্মাননা ২০২৪",
-      titleEn: "Humanitarian & Volunteer Recognition 2024",
-      descBn: "রক্তদান, চিকিৎসা সহায়তা এবং দুর্যোগ ত্রাণ কার্যক্রমে বিশেষ ভূমিকা রাখা স্বেচ্ছাসেবকদের সম্মাননা।",
-      descEn: "Recognizing dedicated volunteers in blood donation, healthcare aid, and disaster relief.",
-    },
-  ];
+  const uniqueYears = Array.from(new Set(honorsList.map((h) => h.year))).sort(
+    (a, b) => b.localeCompare(a)
+  );
 
   const filtered =
     year === "ALL" ? honorsList : honorsList.filter((h) => h.year === year);
@@ -50,25 +39,33 @@ async function HonorsContent({
           <h1 className="font-display text-3xl sm:text-4xl font-bold mt-1">
             {lang === "bn" ? "সম্মাননা ও সংবর্ধনা" : "Honors & Felicitation"}
           </h1>
+          <p className="text-sm text-[var(--text-muted)] mt-1">
+            {lang === "bn" ? honorsData.subtitleBn : honorsData.subtitleEn}
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {[
-            { key: "ALL", bn: "সব", en: "All" },
-            { key: "2026", bn: "২০২৬", en: "2026" },
-            { key: "2025", bn: "২০২৫", en: "2025" },
-            { key: "2024", bn: "২০২৪", en: "2024" },
-          ].map((y) => (
+          <Link
+            href="/honors"
+            className={`px-4 py-2 rounded-full text-xs font-semibold border ${
+              year === "ALL"
+                ? "bg-[var(--maroon)] text-white border-transparent"
+                : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--saffron)]"
+            }`}
+          >
+            {lang === "bn" ? "সব" : "All"}
+          </Link>
+          {uniqueYears.map((y) => (
             <Link
-              key={y.key}
-              href={y.key === "ALL" ? "/honors" : `/honors?year=${y.key}`}
+              key={y}
+              href={`/honors?year=${y}`}
               className={`px-4 py-2 rounded-full text-xs font-semibold border ${
-                year === y.key
+                year === y
                   ? "bg-[var(--maroon)] text-white border-transparent"
                   : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--saffron)]"
               }`}
             >
-              {lang === "bn" ? y.bn : y.en}
+              {y}
             </Link>
           ))}
         </div>
@@ -77,18 +74,28 @@ async function HonorsContent({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {filtered.map((item) => (
           <article
-            key={item.year}
-            className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-sm"
+            key={item.id}
+            className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col shadow-sm"
           >
-            <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[var(--saffron)] text-[var(--saffron-text)]">
-              {item.year}
-            </span>
-            <h2 className="font-display text-xl font-bold leading-snug">
-              {lang === "bn" ? item.titleBn : item.titleEn}
-            </h2>
-            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-              {lang === "bn" ? item.descBn : item.descEn}
-            </p>
+            {item.images && item.images.length > 0 && (
+              <AutoImageSlider
+                images={item.images}
+                alt={lang === "bn" ? item.titleBn : item.titleEn}
+                aspectClass="aspect-[16/10]"
+                lang={lang}
+              />
+            )}
+            <div className="p-6 space-y-3 flex-1">
+              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[var(--saffron)] text-[var(--saffron-text)]">
+                {item.year}
+              </span>
+              <h2 className="font-display text-xl font-bold leading-snug">
+                {lang === "bn" ? item.titleBn : item.titleEn}
+              </h2>
+              <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                {lang === "bn" ? item.descBn : item.descEn}
+              </p>
+            </div>
           </article>
         ))}
       </div>

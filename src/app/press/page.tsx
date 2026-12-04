@@ -1,14 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Newspaper, Tv, ArrowRight } from "lucide-react";
+import { Newspaper, Tv, ArrowRight, ExternalLink } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
+import { parsePagesConfig } from "@/lib/pages-config";
+import { AutoImageSlider } from "@/components/AutoImageSlider";
 import { PostCard } from "@/components/PostCard";
 import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function PressContent() {
-  const [lang, mediaPosts] = await Promise.all([
+  const [lang, settings, mediaPosts] = await Promise.all([
     getServerLang(),
+    prisma.siteSettings.findUnique({ where: { id: "default" } }),
     prisma.post.findMany({
       where: {
         status: "PUBLISHED",
@@ -24,23 +27,8 @@ async function PressContent() {
     }),
   ]);
 
-  const pressMentions = [
-    {
-      outlet: "দৈনিক আজাদী (Dainik Azadi)",
-      titleBn: "বৌদ্ধ ছায়াঙ্গনের প্রতিষ্ঠাবার্ষিকী, গুণীজন সংবর্ধনা ও আলোচনা সভা",
-      titleEn: "Bouddho Chayangon Anniversary, Felicitation & Seminar Coverage",
-    },
-    {
-      outlet: "তথাগত অনলাইন (Tathagata Online)",
-      titleBn: "বৌদ্ধ ছায়াঙ্গনের যুগপূর্তি, বন্দনা, গাথা ও সূত্রপাঠ প্রতিযোগিতা ও বৈকালিক সংঘদান",
-      titleEn: "Jubilee Festival, Vandana-Gatha-Sutta Competition & Sanghadana",
-    },
-    {
-      outlet: "প্রবাস মেলা (Probash Mela) & Daily Morning Today",
-      titleBn: "যুবসমাজ ও বৌদ্ধ সংস্কৃতি বিকাশে বৌদ্ধ ছায়াঙ্গনের সাংগঠনিক কার্যক্রম",
-      titleEn: "Organizational Initiatives Uniting Youth and Buddhist Heritage",
-    },
-  ];
+  const pressData = parsePagesConfig(settings?.pagesJson).press;
+  const pressMentions = pressData.items;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
@@ -53,25 +41,44 @@ async function PressContent() {
           {lang === "bn" ? "সংবাদপত্র ও টিভি নিউজ" : "Newspaper & TV News"}
         </h1>
         <p className="text-sm text-[var(--text-muted)]">
-          {lang === "bn"
-            ? "জাতীয় ও আঞ্চলিক সংবাদপত্র, অনলাইন পোর্টাল এবং ভিডিও নিউজে বৌদ্ধ ছায়াঙ্গনের কার্যক্রম।"
-            : "Coverage of Bouddho Chayangon in regional and national newspapers, online portals, and video news."}
+          {lang === "bn" ? pressData.subtitleBn : pressData.subtitleEn}
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {pressMentions.map((item) => (
           <div
-            key={item.outlet}
-            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-2 shadow-sm"
+            key={item.id}
+            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col shadow-sm"
           >
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--maroon)]">
-              <Tv className="w-3.5 h-3.5" />
-              {item.outlet}
+            {item.images && item.images.length > 0 && (
+              <AutoImageSlider
+                images={item.images}
+                alt={lang === "bn" ? item.titleBn : item.titleEn}
+                aspectClass="aspect-[16/10]"
+                lang={lang}
+              />
+            )}
+            <div className="p-6 space-y-2 flex-1 flex flex-col">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--maroon)]">
+                <Tv className="w-3.5 h-3.5" />
+                {item.outlet}
+              </div>
+              <h2 className="font-display text-lg font-bold leading-snug flex-1">
+                {lang === "bn" ? item.titleBn : item.titleEn}
+              </h2>
+              {item.url && (
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--saffron)] hover:underline pt-1"
+                >
+                  {lang === "bn" ? "মূল সংবাদ দেখুন" : "Read Coverage"}
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
-            <h2 className="font-display text-lg font-bold leading-snug">
-              {lang === "bn" ? item.titleBn : item.titleEn}
-            </h2>
           </div>
         ))}
       </div>

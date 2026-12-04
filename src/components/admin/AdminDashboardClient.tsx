@@ -9,10 +9,13 @@ import {
   Users,
   Settings,
   Navigation,
+  Layers,
 } from "lucide-react";
 import type { Lang } from "@/lib/i18n";
 import type { NavGroupConfig } from "@/lib/nav-config";
+import type { PagesContentConfig } from "@/lib/pages-config";
 import { AdminNavbarPanel } from "./AdminNavbarPanel";
+import { AdminPagesPanel } from "./AdminPagesPanel";
 import {
   AdminPostsPanel,
   type AdminPostItem,
@@ -38,6 +41,7 @@ import {
 
 type TabKey =
   | "overview"
+  | "pages"
   | "posts"
   | "navbar"
   | "recruitment"
@@ -56,6 +60,7 @@ interface AdminDashboardClientProps {
   events: AdminEventItem[];
   settings: SiteSettingsData;
   navItems: NavGroupConfig[];
+  pagesContent: PagesContentConfig;
 }
 
 export function AdminDashboardClient({
@@ -69,6 +74,7 @@ export function AdminDashboardClient({
   events,
   settings,
   navItems,
+  pagesContent,
 }: AdminDashboardClientProps) {
   const [tab, setTab] = useState<TabKey>("overview");
 
@@ -79,6 +85,11 @@ export function AdminDashboardClient({
       key: "overview",
       label: lang === "bn" ? "সারসংক্ষেপ" : "Overview",
       icon: <LayoutDashboard className="w-4 h-4" />,
+    },
+    {
+      key: "pages",
+      label: lang === "bn" ? "পাতা ও সাব-সেকশন" : "Pages & Sections",
+      icon: <Layers className="w-4 h-4" />,
     },
     {
       key: "posts",
@@ -211,6 +222,10 @@ export function AdminDashboardClient({
             </p>
           </div>
         </div>
+      )}
+
+      {tab === "pages" && (
+        <AdminPagesPanel lang={lang} initialPages={pagesContent} />
       )}
 
       {tab === "posts" && (

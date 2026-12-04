@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
 import { getSessionUser, isAdminRole } from "@/lib/auth";
 import { parseNavConfig } from "@/lib/nav-config";
+import { parsePagesConfig } from "@/lib/pages-config";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
@@ -126,6 +127,7 @@ async function AdminContent() {
         _count: e._count,
       }))}
       navItems={parseNavConfig(settings?.navJson)}
+      pagesContent={parsePagesConfig(settings?.pagesJson)}
       settings={
         settings || {
           orgNameBn: "বৌদ্ধ ছায়াঙ্গন",

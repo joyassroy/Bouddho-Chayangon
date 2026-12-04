@@ -3,11 +3,12 @@ import Link from "next/link";
 import { Award, MapPin, Phone, Droplet, Users, Shield, Sparkles, ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
+import { parsePagesConfig } from "@/lib/pages-config";
 import { BrandMark, SacredDivider } from "@/components/BrandMark";
 import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function CommitteeContent() {
-  const [lang, allProfiles] = await Promise.all([
+  const [lang, allProfiles, settings] = await Promise.all([
     getServerLang(),
     prisma.memberProfile.findMany({
       where: { status: "ACTIVE" },
@@ -16,7 +17,10 @@ async function CommitteeContent() {
       },
       orderBy: [{ committeeOrder: "asc" }, { joinedAt: "asc" }],
     }),
+    prisma.siteSettings.findUnique({ where: { id: "default" } }),
   ]);
+
+  const guestsData = parsePagesConfig(settings?.pagesJson).committeeGuests;
 
   const committeeMembers = allProfiles.filter((m) => m.isCommittee);
   const advisoryAndFounders = committeeMembers.filter(
@@ -226,13 +230,11 @@ async function CommitteeContent() {
         <div className="flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-[var(--saffron)]" />
           <h2 className="font-display text-2xl font-bold">
-            {lang === "bn" ? "সম্মানিত অতিথি ও গুণীজন" : "Honored Guests & Patrons"}
+            {lang === "bn" ? guestsData.titleBn : guestsData.titleEn}
           </h2>
         </div>
         <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-          {lang === "bn"
-            ? "বৌদ্ধ ছায়াঙ্গনের প্রতিষ্ঠাবার্ষিকী, যুগপূর্তি উৎসব ও মেধাবৃত্তি অনুষ্ঠানে অংশগ্রহণকারী পূজনীয় ভিক্ষু সংঘ, শিক্ষাবিদ এবং সামাজিক-সাংস্কৃতিক ব্যক্তিত্বদের প্রতি আমাদের বিনম্র শ্রদ্ধা। আসন্ন ও পূর্ববর্তী সংবর্ধিত অতিথিদের বিবরণ দেখতে সম্মাননা ও সংবর্ধনা পাতায় ভিজিট করুন।"
-            : "We honor the Venerable Bhikkhu Sangha, educators, and community patrons who grace our anniversaries and scholarship ceremonies."}
+          {lang === "bn" ? guestsData.bodyBn : guestsData.bodyEn}
         </p>
         <Link
           href="/honors"
