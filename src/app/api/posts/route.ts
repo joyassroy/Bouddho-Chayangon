@@ -93,6 +93,7 @@ export async function POST(req: Request) {
         embedType,
         seriesName: body.seriesName ? String(body.seriesName).trim() : null,
         duration: body.duration ? String(body.duration).trim() : null,
+        authorName: body.authorName ? String(body.authorName).trim() : null,
         fbSourceUrl: body.fbSourceUrl ? String(body.fbSourceUrl).trim() : null,
         isPinned: Boolean(body.isPinned),
         status: body.status === "DRAFT" ? "DRAFT" : "PUBLISHED",

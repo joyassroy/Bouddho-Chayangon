@@ -13,6 +13,7 @@ export interface PostCardData {
   type: string;
   coverImage: string | null;
   duration: string | null;
+  authorName?: string | null;
   isPinned: boolean;
   publishedAt: Date | string;
   author: { name: string };
@@ -73,7 +74,9 @@ export function PostCard({ post, lang }: { post: PostCardData; lang: Lang }) {
           <Calendar className="w-3.5 h-3.5 text-[var(--saffron)]" />
           <span>{formatDateBn(post.publishedAt, lang)}</span>
           <span>•</span>
-          <span className="truncate">{post.author.name}</span>
+          <span className="truncate">
+            {post.authorName || post.author.name}
+          </span>
         </div>
 
         <Link href={`/posts/${post.slug}`}>

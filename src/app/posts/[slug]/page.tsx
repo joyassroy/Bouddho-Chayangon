@@ -112,8 +112,10 @@ async function PostDetailContent({
         <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1.5">
             <User className="w-4 h-4 text-[var(--saffron)]" />
-            <strong className="text-[var(--text)]">{post.author.name}</strong>
-            {post.author.profile && (
+            <strong className="text-[var(--text)]">
+              {post.authorName || post.author.name}
+            </strong>
+            {!post.authorName && post.author.profile && (
               <span>
                 (
                 {lang === "bn"

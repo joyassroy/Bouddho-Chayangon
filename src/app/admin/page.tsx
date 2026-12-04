@@ -57,6 +57,7 @@ async function AdminContent() {
         type: p.type,
         status: p.status,
         isPinned: p.isPinned,
+        authorName: p.authorName,
         viewCount: p.viewCount,
         publishedAt: p.publishedAt.toISOString(),
         category: p.category,

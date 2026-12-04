@@ -40,6 +40,9 @@ export async function PATCH(
         ...(body.duration !== undefined
           ? { duration: body.duration ? String(body.duration) : null }
           : {}),
+        ...(body.authorName !== undefined
+          ? { authorName: body.authorName ? String(body.authorName).trim() : null }
+          : {}),
         ...(body.isPinned !== undefined ? { isPinned: Boolean(body.isPinned) } : {}),
         ...(body.status !== undefined ? { status: String(body.status) } : {}),
         ...(body.categoryId !== undefined ? { categoryId: String(body.categoryId) } : {}),

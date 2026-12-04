@@ -14,6 +14,7 @@ export interface AdminPostItem {
   type: string;
   status: string;
   isPinned: boolean;
+  authorName?: string | null;
   viewCount: number;
   publishedAt: string;
   category: { id: string; nameBn: string; nameEn: string };
@@ -45,6 +46,7 @@ export function AdminPostsPanel({
   const [fbSourceUrl, setFbSourceUrl] = useState("");
   const [seriesName, setSeriesName] = useState("");
   const [duration, setDuration] = useState("");
+  const [authorName, setAuthorName] = useState("");
   const [coverImage, setCoverImage] = useState("/images/hero-stupa.jpg");
   const [isPinned, setIsPinned] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -84,6 +86,7 @@ export function AdminPostsPanel({
           fbSourceUrl: fbSourceUrl || null,
           seriesName: seriesName || null,
           duration: duration || null,
+          authorName: authorName || null,
           coverImage,
           isPinned,
         }),
@@ -105,6 +108,7 @@ export function AdminPostsPanel({
         setFbSourceUrl("");
         setSeriesName("");
         setDuration("");
+        setAuthorName("");
         setIsPinned(false);
         setMsg(
           lang === "bn"
@@ -233,6 +237,26 @@ export function AdminPostsPanel({
             required
             value={contentBn}
             onChange={(e) => setContentBn(e.target.value)}
+            className="bc-input"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="post-author" className="block text-xs font-semibold mb-1">
+            {lang === "bn"
+              ? "লেখকের নাম / কে লিখছেন (ঐচ্ছিক)"
+              : "Author / Writer Name (Optional)"}
+          </label>
+          <input
+            id="post-author"
+            type="text"
+            value={authorName}
+            onChange={(e) => setAuthorName(e.target.value)}
+            placeholder={
+              lang === "bn"
+                ? "যেমন: বৌদ্ধ ছায়াঙ্গন মিডিয়া টিম বা লেখকের নাম"
+                : "e.g., Bouddho Chayangon Media Team or Writer Name"
+            }
             className="bc-input"
           />
         </div>
@@ -373,6 +397,10 @@ export function AdminPostsPanel({
                 </div>
                 <div className="font-bold text-sm truncate">
                   {lang === "bn" ? p.titleBn : p.titleEn}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  {lang === "bn" ? "লেখক:" : "Author:"}{" "}
+                  {p.authorName || (lang === "bn" ? "বৌদ্ধ ছায়াঙ্গন" : "Bouddho Chayangon")}
                 </div>
               </div>
 
