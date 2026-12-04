@@ -265,7 +265,34 @@ async function CommitteeContent() {
           </Link>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-x-auto">
+        <div className="grid grid-cols-1 gap-3 md:hidden">
+          {allProfiles.map((p) => (
+            <div
+              key={p.id}
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-sm">{p.user.name}</span>
+                <span className="font-mono text-[11px] font-semibold text-[var(--saffron)]">
+                  {p.memberCode}
+                </span>
+              </div>
+              <div className="text-xs font-medium text-[var(--maroon)]">
+                {lang === "bn" ? p.designation : p.designationEn} • {p.wing}
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                <span>{p.upazila || p.district || "চট্টগ্রাম"}</span>
+                {p.bloodGroup && (
+                  <span className="font-bold text-[var(--maroon)]">
+                    {p.bloodGroup}
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden md:block rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-[var(--surface-muted)] text-xs uppercase text-[var(--text-muted)]">
               <tr>

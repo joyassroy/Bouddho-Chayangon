@@ -267,8 +267,96 @@ export function AdminMembersPanel({
         </button>
       </form>
 
-      {/* Existing Members Table */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-x-auto">
+      {/* Existing Members (Mobile Cards + Desktop Table) */}
+      <div className="grid grid-cols-1 gap-3 md:hidden">
+        {members.map((m) => (
+          <div
+            key={m.id}
+            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-bold text-base truncate">{m.name}</div>
+                <div className="text-xs text-[var(--text-muted)] truncate">
+                  {m.profile?.memberCode || "—"} • {m.email}
+                </div>
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(m.profile?.isCommittee)}
+                  onChange={(e) =>
+                    updateLocal(m.id, {
+                      profilePatch: { isCommittee: e.target.checked },
+                    })
+                  }
+                />
+                <span>Show</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2">
+              <input
+                type="text"
+                value={m.profile?.designation || ""}
+                onChange={(e) =>
+                  updateLocal(m.id, {
+                    profilePatch: { designation: e.target.value },
+                  })
+                }
+                placeholder="পদবি"
+                className="bc-input text-xs min-h-[40px]"
+              />
+              <input
+                type="text"
+                value={m.profile?.wing || ""}
+                onChange={(e) =>
+                  updateLocal(m.id, {
+                    profilePatch: { wing: e.target.value },
+                  })
+                }
+                placeholder="বিভাগ"
+                className="bc-input text-xs min-h-[40px]"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  value={m.profile?.committeeOrder ?? 99}
+                  onChange={(e) =>
+                    updateLocal(m.id, {
+                      profilePatch: { committeeOrder: Number(e.target.value) },
+                    })
+                  }
+                  className="bc-input text-xs min-h-[40px]"
+                />
+                <select
+                  value={m.role}
+                  onChange={(e) => updateLocal(m.id, { role: e.target.value })}
+                  className="bc-input text-xs min-h-[40px]"
+                >
+                  <option value="MEMBER">MEMBER</option>
+                  <option value="MODERATOR">MODERATOR</option>
+                  <option value="ADMIN">ADMIN</option>
+                  <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                </select>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={savingId === m.id}
+              onClick={() => saveMember(m)}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer disabled:opacity-50"
+            >
+              <Save className="w-3.5 h-3.5" />
+              Save
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden md:block rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-[var(--surface-muted)] text-xs uppercase text-[var(--text-muted)]">
             <tr>

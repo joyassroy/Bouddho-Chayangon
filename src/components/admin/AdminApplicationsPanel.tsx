@@ -1,9 +1,21 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Download, Eye, CheckCircle, XCircle, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import {
+  Download,
+  Eye,
+  CheckCircle,
+  XCircle,
+  X,
+  Phone,
+  Mail,
+  Search,
+  Droplet,
+  Calendar,
+} from "lucide-react";
 import { formatDateBn } from "@/lib/utils";
-import type { Lang } from "@/lib/i18n";
+import type { Lang } from "@/lib/i18n-dict";
+import type { AdminFieldItem } from "./AdminRecruitmentPanel";
 
 export interface ApplicationItem {
   id: string;
@@ -19,19 +31,49 @@ export interface ApplicationItem {
 export function AdminApplicationsPanel({
   lang,
   initialApplications,
+  fields = [],
 }: {
   lang: Lang;
   initialApplications: ApplicationItem[];
+  fields?: AdminFieldItem[];
 }) {
   const [apps, setApps] = useState(initialApplications);
   const [filter, setFilter] = useState("ALL");
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<ApplicationItem | null>(null);
   const [notes, setNotes] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const filtered =
-    filter === "ALL" ? apps : apps.filter((a) => a.status === filter);
+  const fieldMap = useMemo(() => {
+    const map = new Map<string, AdminFieldItem>();
+    for (const f of fields) {
+      map.set(f.fieldKey, f);
+    }
+    return map;
+  }, [fields]);
+
+  const parsedAnswers = (json: string): Record<string, unknown> => {
+    try {
+      return JSON.parse(json);
+    } catch {
+      return {};
+    }
+  };
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return apps.filter((a) => {
+      if (filter !== "ALL" && a.status !== filter) return false;
+      if (!q) return true;
+      return (
+        a.applicantName.toLowerCase().includes(q) ||
+        a.applicantPhone.toLowerCase().includes(q) ||
+        a.applicantEmail.toLowerCase().includes(q) ||
+        a.answersJson.toLowerCase().includes(q)
+      );
+    });
+  }, [apps, filter, query]);
 
   const openDetails = (app: ApplicationItem) => {
     setSelected(app);
@@ -39,7 +81,11 @@ export function AdminApplicationsPanel({
     dialogRef.current?.showModal();
   };
 
-  const updateStatus = async (id: string, status: string, customNotes?: string) => {
+  const updateStatus = async (
+    id: string,
+    status: string,
+    customNotes?: string
+  ) => {
     setUpdatingId(id);
     try {
       const res = await fetch(`/api/recruitment/applications/${id}`, {
@@ -80,25 +126,68 @@ export function AdminApplicationsPanel({
     }
   };
 
-  const parsedAnswers = (json: string): Record<string, unknown> => {
-    try {
-      return JSON.parse(json);
-    } catch {
-      return {};
+  const getOrderedAnswerEntries = (json: string) => {
+    const raw = parsedAnswers(json);
+    const ordered: Array<{ key: string; label: string; value: unknown }> = [];
+    const seen = new Set<string>();
+
+    for (const f of fields) {
+      if (f.fieldKey in raw) {
+        ordered.push({
+          key: f.fieldKey,
+          label: lang === "bn" ? f.labelBn : f.labelEn,
+          value: raw[f.fieldKey],
+        });
+        seen.add(f.fieldKey);
+      }
     }
+    for (const [k, v] of Object.entries(raw)) {
+      if (!seen.has(k)) {
+        const meta = fieldMap.get(k);
+        ordered.push({
+          key: k,
+          label: meta ? (lang === "bn" ? meta.labelBn : meta.labelEn) : k,
+          value: v,
+        });
+      }
+    }
+    return ordered;
   };
+
+  const getApplicantPhoto = (answers: Record<string, unknown>): string | null => {
+    const candidate = answers.applicant_photo || answers.photo_upload;
+    if (
+      typeof candidate === "string" &&
+      (candidate.startsWith("http") ||
+        candidate.startsWith("/uploads/") ||
+        candidate.startsWith("data:image/"))
+    ) {
+      return candidate;
+    }
+    return null;
+  };
+
+  const statusPillClass = (status: string) =>
+    status === "APPROVED"
+      ? "bg-[var(--emerald)] text-white"
+      : status === "REJECTED"
+        ? "bg-[var(--danger)] text-white"
+        : status === "SHORTLISTED" || status === "INTERVIEW"
+          ? "bg-[var(--maroon)] text-white"
+          : "bg-[var(--saffron)]/20 text-[var(--saffron)]";
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+      {/* Top Controls: Search, Filter Pills & Export */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
           {["ALL", "PENDING", "SHORTLISTED", "INTERVIEW", "APPROVED", "REJECTED"].map(
             (st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setFilter(st)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${
                   filter === st
                     ? "bg-[var(--maroon)] text-white border-transparent"
                     : "bg-[var(--surface)] border-[var(--border)]"
@@ -110,190 +199,456 @@ export function AdminApplicationsPanel({
           )}
         </div>
 
-        <a
-          href="/api/recruitment/export"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--emerald)] text-white hover:opacity-95"
-        >
-          <Download className="w-3.5 h-3.5" />
-          {lang === "bn" ? "CSV এক্সপোর্ট" : "Export CSV"}
-        </a>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                lang === "bn"
+                  ? "নাম, ফোন বা রক্তের গ্রুপ খুঁজুন..."
+                  : "Search name, phone, blood..."
+              }
+              className="bc-input pl-9 min-h-[40px] text-xs"
+            />
+          </div>
+
+          <a
+            href="/api/recruitment/export"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[var(--emerald)] text-white hover:opacity-95 shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {lang === "bn" ? "CSV এক্সপোর্ট" : "Export CSV"}
+          </a>
+        </div>
       </div>
 
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-[var(--surface-muted)] text-xs uppercase text-[var(--text-muted)]">
-            <tr>
-              <th className="p-4">{lang === "bn" ? "আবেদনকারী" : "Applicant"}</th>
-              <th className="p-4">{lang === "bn" ? "যোগাযোগ" : "Contact"}</th>
-              <th className="p-4">{lang === "bn" ? "তারিখ" : "Submitted"}</th>
-              <th className="p-4">{lang === "bn" ? "অবস্থা" : "Status"}</th>
-              <th className="p-4 text-right">
-                {lang === "bn" ? "পদক্ষেপ" : "Actions"}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border)]">
-            {filtered.map((app) => (
-              <tr key={app.id} className="hover:bg-[var(--surface-muted)]/40">
-                <td className="p-4 font-semibold">{app.applicantName}</td>
-                <td className="p-4 text-xs text-[var(--text-muted)]">
-                  <div>{app.applicantPhone}</div>
-                  <div>{app.applicantEmail}</div>
-                </td>
-                <td className="p-4 text-xs text-[var(--text-muted)]">
-                  {formatDateBn(app.createdAt, lang)}
-                </td>
-                <td className="p-4">
-                  <span
-                    className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                      app.status === "APPROVED"
-                        ? "bg-[var(--emerald)] text-white"
-                        : app.status === "REJECTED"
-                          ? "bg-[var(--danger)] text-white"
-                          : "bg-[var(--saffron)]/20 text-[var(--saffron)]"
-                    }`}
-                  >
-                    {app.status}
-                  </span>
-                </td>
-                <td className="p-4">
-                  <div className="flex items-center justify-end gap-1.5">
+      {/* Empty State */}
+      {filtered.length === 0 ? (
+        <div className="p-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-center text-sm text-[var(--text-muted)]">
+          {lang === "bn"
+            ? "এই ফিল্টারে কোনো আবেদন পাওয়া যায়নি।"
+            : "No applications match your filter."}
+        </div>
+      ) : (
+        <>
+          {/* Mobile Card View (< md) */}
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {filtered.map((app) => {
+              const answers = parsedAnswers(app.answersJson);
+              const photo = getApplicantPhoto(answers);
+              const blood =
+                typeof answers.blood_group === "string"
+                  ? answers.blood_group
+                  : null;
+              const occupation =
+                typeof answers.occupation === "string" ? answers.occupation : null;
+
+              return (
+                <article
+                  key={app.id}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {photo ? (
+                        <img
+                          src={photo}
+                          alt={app.applicantName}
+                          className="w-12 h-12 rounded-xl object-cover border border-[var(--border)] shrink-0"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] flex items-center justify-center font-display font-bold text-lg text-[var(--maroon)] shrink-0">
+                          {app.applicantName.slice(0, 1)}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-base truncate">
+                          {app.applicantName}
+                        </h3>
+                        <a
+                          href={`tel:${app.applicantPhone}`}
+                          className="text-xs text-[var(--saffron)] font-semibold inline-flex items-center gap-1"
+                        >
+                          <Phone className="w-3 h-3" />
+                          {app.applicantPhone}
+                        </a>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${statusPillClass(
+                        app.status
+                      )}`}
+                    >
+                      {app.status}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-[var(--saffron)]" />
+                      {formatDateBn(app.createdAt, lang)}
+                    </span>
+                    {blood && (
+                      <span className="inline-flex items-center gap-1 font-bold text-[var(--maroon)]">
+                        <Droplet className="w-3.5 h-3.5" />
+                        {blood}
+                      </span>
+                    )}
+                    {occupation && <span>• {occupation}</span>}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)]">
                     <button
                       type="button"
                       onClick={() => openDetails(app)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--surface)] cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--surface-muted)] cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      {lang === "bn" ? "দেখুন" : "Inspect"}
+                      {lang === "bn" ? "সম্পূর্ণ তথ্য দেখুন" : "Full Details"}
                     </button>
-                    {app.status !== "APPROVED" && (
+                    {app.status !== "APPROVED" ? (
                       <button
                         type="button"
                         disabled={updatingId === app.id}
                         onClick={() => updateStatus(app.id, "APPROVED")}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--emerald)] text-white cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold bg-[var(--emerald)] text-white cursor-pointer disabled:opacity-50"
                       >
                         <CheckCircle className="w-3.5 h-3.5" />
                         Approve
                       </button>
-                    )}
-                    {app.status !== "REJECTED" && (
+                    ) : (
                       <button
                         type="button"
                         disabled={updatingId === app.id}
                         onClick={() => updateStatus(app.id, "REJECTED")}
-                        className="p-1.5 rounded-lg border border-[var(--border)] hover:text-[var(--danger)] cursor-pointer"
-                        title="Reject"
+                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] text-[var(--danger)] cursor-pointer disabled:opacity-50"
                       >
-                        <XCircle className="w-4 h-4" />
+                        <XCircle className="w-3.5 h-3.5" />
+                        Reject
                       </button>
                     )}
                   </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                </article>
+              );
+            })}
+          </div>
 
-      {/* Native <dialog> Inspector Modal */}
-      <dialog ref={dialogRef} aria-labelledby="app-inspect-title">
-        {selected && (
-          <div className="p-6 space-y-5">
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-3">
-              <div>
-                <h1 id="app-inspect-title" className="font-display text-xl font-bold">
-                  {selected.applicantName}
-                </h1>
-                <p className="text-xs text-[var(--text-muted)]">
-                  {selected.applicantEmail} • {selected.applicantPhone}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => dialogRef.current?.close()}
-                className="p-1.5 rounded-full hover:bg-[var(--surface-muted)] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-              {Object.entries(parsedAnswers(selected.answersJson)).map(
-                ([k, v]) => (
-                  <div
-                    key={k}
-                    className="p-3 rounded-xl bg-[var(--surface-muted)] text-xs space-y-0.5"
-                  >
-                    <div className="font-mono font-bold text-[var(--saffron)]">
-                      {k}
-                    </div>
-                    <div className="text-[var(--text)] break-all">
-                      {typeof v === "string" &&
-                      (v.startsWith("/uploads/") || v.startsWith("data:image/")) ? (
-                        <div className="space-y-2 pt-1">
-                          <img
-                            src={v}
-                            alt={k}
-                            className="max-h-48 rounded-lg border border-[var(--border)] object-contain"
-                          />
-                          {v.startsWith("/uploads/") && (
-                            <a
-                              href={v}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-block underline font-semibold text-[var(--emerald)]"
+          {/* Desktop Table View (>= md) */}
+          <div className="hidden md:block rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-[var(--surface-muted)] text-xs uppercase text-[var(--text-muted)]">
+                <tr>
+                  <th className="p-4">{lang === "bn" ? "আবেদনকারী" : "Applicant"}</th>
+                  <th className="p-4">{lang === "bn" ? "যোগাযোগ" : "Contact"}</th>
+                  <th className="p-4">{lang === "bn" ? "তারিখ" : "Submitted"}</th>
+                  <th className="p-4">{lang === "bn" ? "অবস্থা" : "Status"}</th>
+                  <th className="p-4 text-right">
+                    {lang === "bn" ? "পদক্ষেপ" : "Actions"}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {filtered.map((app) => {
+                  const answers = parsedAnswers(app.answersJson);
+                  const photo = getApplicantPhoto(answers);
+                  return (
+                    <tr key={app.id} className="hover:bg-[var(--surface-muted)]/40">
+                      <td className="p-4">
+                        <div className="flex items-center gap-3">
+                          {photo ? (
+                            <img
+                              src={photo}
+                              alt={app.applicantName}
+                              className="w-10 h-10 rounded-lg object-cover border border-[var(--border)] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-lg bg-[var(--surface-muted)] border border-[var(--border)] flex items-center justify-center font-bold text-[var(--maroon)] shrink-0">
+                              {app.applicantName.slice(0, 1)}
+                            </div>
+                          )}
+                          <div>
+                            <div className="font-semibold">{app.applicantName}</div>
+                            {typeof answers.blood_group === "string" && (
+                              <div className="text-[11px] font-bold text-[var(--maroon)]">
+                                {answers.blood_group}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4 text-xs text-[var(--text-muted)]">
+                        <div>{app.applicantPhone}</div>
+                        <div>{app.applicantEmail}</div>
+                      </td>
+                      <td className="p-4 text-xs text-[var(--text-muted)]">
+                        {formatDateBn(app.createdAt, lang)}
+                      </td>
+                      <td className="p-4">
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusPillClass(
+                            app.status
+                          )}`}
+                        >
+                          {app.status}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openDetails(app)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--surface)] cursor-pointer hover:border-[var(--saffron)]"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            {lang === "bn" ? "বিস্তারিত" : "Inspect"}
+                          </button>
+                          {app.status !== "APPROVED" && (
+                            <button
+                              type="button"
+                              disabled={updatingId === app.id}
+                              onClick={() => updateStatus(app.id, "APPROVED")}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--emerald)] text-white cursor-pointer disabled:opacity-50"
                             >
-                              Open Full File ({v})
-                            </a>
+                              <CheckCircle className="w-3.5 h-3.5" />
+                              Approve
+                            </button>
+                          )}
+                          {app.status !== "REJECTED" && (
+                            <button
+                              type="button"
+                              disabled={updatingId === app.id}
+                              onClick={() => updateStatus(app.id, "REJECTED")}
+                              className="p-1.5 rounded-lg border border-[var(--border)] hover:text-[var(--danger)] cursor-pointer"
+                              title="Reject"
+                            >
+                              <XCircle className="w-4 h-4" />
+                            </button>
                           )}
                         </div>
-                      ) : Array.isArray(v) ? (
-                        v.join(", ")
-                      ) : (
-                        String(v)
-                      )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {/* Responsive Native <dialog> Full Details Modal */}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="app-inspect-title"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom
+          ) {
+            dialogRef.current?.close();
+          }
+        }}
+      >
+        {selected && (() => {
+          const answers = parsedAnswers(selected.answersJson);
+          const photo = getApplicantPhoto(answers);
+          const entries = getOrderedAnswerEntries(selected.answersJson);
+
+          return (
+            <div className="flex flex-col max-h-[90dvh]">
+              {/* Sticky Header */}
+              <div className="p-4 sm:p-6 border-b border-[var(--border)] flex items-start justify-between gap-3 bg-[var(--surface)]">
+                <div className="flex items-center gap-3 min-w-0">
+                  {photo && (
+                    <img
+                      src={photo}
+                      alt={selected.applicantName}
+                      className="w-14 h-14 rounded-2xl object-cover border border-[var(--border)] shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1
+                        id="app-inspect-title"
+                        className="font-display text-lg sm:text-xl font-bold truncate"
+                      >
+                        {selected.applicantName}
+                      </h1>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${statusPillClass(
+                          selected.status
+                        )}`}
+                      >
+                        {selected.status}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)] mt-1">
+                      <a
+                        href={`tel:${selected.applicantPhone}`}
+                        className="inline-flex items-center gap-1 text-[var(--saffron)] font-semibold hover:underline"
+                      >
+                        <Phone className="w-3 h-3" />
+                        {selected.applicantPhone}
+                      </a>
+                      {selected.applicantEmail &&
+                        !selected.applicantEmail.endsWith(".local") && (
+                          <a
+                            href={`mailto:${selected.applicantEmail}`}
+                            className="inline-flex items-center gap-1 hover:underline"
+                          >
+                            <Mail className="w-3 h-3" />
+                            {selected.applicantEmail}
+                          </a>
+                        )}
                     </div>
                   </div>
-                )
-              )}
-            </div>
+                </div>
 
-            <div className="space-y-2">
-              <label className="block text-xs font-semibold">
-                {lang === "bn" ? "কমিটির মন্তব্য" : "Reviewer Notes"}
-              </label>
-              <textarea
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="bc-input"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <div className="flex flex-wrap gap-1.5">
-                {["SHORTLISTED", "INTERVIEW", "APPROVED", "REJECTED"].map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => updateStatus(selected.id, st, notes)}
-                    className="px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border)] hover:border-[var(--saffron)] cursor-pointer"
-                  >
-                    Set {st}
-                  </button>
-                ))}
+                <button
+                  type="button"
+                  onClick={() => dialogRef.current?.close()}
+                  aria-label="Close modal"
+                  className="p-2 rounded-full hover:bg-[var(--surface-muted)] cursor-pointer shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => dialogRef.current?.close()}
-                className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer"
-              >
-                {lang === "bn" ? "বন্ধ করুন" : "Close"}
-              </button>
+
+              {/* Scrollable Full Answers Body */}
+              <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {entries.map(({ key, label, value }) => {
+                    const isImageVal =
+                      typeof value === "string" &&
+                      (value.startsWith("http") &&
+                        (key.includes("photo") ||
+                          key.includes("image") ||
+                          value.includes("/image/upload/")) ||
+                        (typeof value === "string" &&
+                          (value.startsWith("/uploads/") ||
+                            value.startsWith("data:image/"))));
+                    const isUrlVal =
+                      typeof value === "string" &&
+                      value.startsWith("http") &&
+                      !isImageVal;
+
+                    return (
+                      <div
+                        key={key}
+                        className={`p-3 rounded-xl bg-[var(--surface-muted)]/70 border border-[var(--border)] text-xs space-y-1 ${
+                          isImageVal || String(value).length > 60
+                            ? "sm:col-span-2"
+                            : ""
+                        }`}
+                      >
+                        <div className="font-bold text-[var(--maroon)]">
+                          {label}
+                        </div>
+                        <div className="text-[var(--text)] break-words">
+                          {isImageVal ? (
+                            <div className="space-y-2 pt-1">
+                              <img
+                                src={String(value)}
+                                alt={label}
+                                className="max-h-56 rounded-xl border border-[var(--border)] object-contain bg-black/5"
+                              />
+                              <a
+                                href={String(value)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-block underline font-semibold text-[var(--emerald)]"
+                              >
+                                {lang === "bn"
+                                  ? "পূর্ণ সাইজে ছবি দেখুন"
+                                  : "Open Full Image"}
+                              </a>
+                            </div>
+                          ) : isUrlVal ? (
+                            <a
+                              href={String(value)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="underline font-semibold text-[var(--saffron)] break-all"
+                            >
+                              {String(value)}
+                            </a>
+                          ) : typeof value === "boolean" ? (
+                            value ? (
+                              lang === "bn" ? (
+                                "✓ সম্মত"
+                              ) : (
+                                "✓ Agreed"
+                              )
+                            ) : (
+                              "—"
+                            )
+                          ) : Array.isArray(value) ? (
+                            value.join(", ")
+                          ) : (
+                            String(value || "—")
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-1.5 pt-2">
+                  <label className="block text-xs font-semibold">
+                    {lang === "bn" ? "কমিটির মন্তব্য / নোট" : "Reviewer Notes"}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder={
+                      lang === "bn"
+                        ? "যাচাই-বাছাই সংক্রান্ত মন্তব্য লিখুন..."
+                        : "Add internal review notes..."
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+              </div>
+
+              {/* Sticky Footer Actions */}
+              <div className="p-4 sm:px-6 border-t border-[var(--border)] bg-[var(--surface)] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {["SHORTLISTED", "INTERVIEW", "APPROVED", "REJECTED"].map(
+                    (st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        disabled={updatingId === selected.id}
+                        onClick={() => updateStatus(selected.id, st, notes)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer disabled:opacity-50 ${
+                          st === "APPROVED"
+                            ? "bg-[var(--emerald)] text-white border-transparent"
+                            : "border-[var(--border)] hover:border-[var(--saffron)]"
+                        }`}
+                      >
+                        {st === "APPROVED" ? "Approve" : st}
+                      </button>
+                    )
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => dialogRef.current?.close()}
+                  className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer"
+                >
+                  {lang === "bn" ? "বন্ধ করুন" : "Close"}
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </dialog>
     </div>
   );

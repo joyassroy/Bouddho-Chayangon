@@ -119,11 +119,11 @@ export function AdminDashboardClient({
         </div>
       </div>
 
-      {/* Tab Navigation */}
+      {/* Tab Navigation (scrollable on mobile, wrapped on desktop) */}
       <div
         role="tablist"
         aria-label="Admin Sections"
-        className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-4"
+        className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto border-b border-[var(--border)] pb-4"
       >
         {tabs.map((tItem) => {
           const active = tab === tItem.key;
@@ -134,7 +134,7 @@ export function AdminDashboardClient({
               role="tab"
               aria-selected={active}
               onClick={() => setTab(tItem.key)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
                   ? "bg-[var(--maroon)] text-white shadow-sm"
                   : "bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--saffron)]"
@@ -218,6 +218,7 @@ export function AdminDashboardClient({
         <AdminApplicationsPanel
           lang={lang}
           initialApplications={applications}
+          fields={campaign?.fields || []}
         />
       )}
 
