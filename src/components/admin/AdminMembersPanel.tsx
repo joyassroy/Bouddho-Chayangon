@@ -1,7 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Save, UserPlus, Upload } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import {
+  Pencil,
+  Save,
+  Search,
+  Upload,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { compressImageToKB } from "@/lib/image-compress";
 import type { Lang } from "@/lib/i18n";
 
@@ -10,6 +17,7 @@ export interface AdminMemberItem {
   name: string;
   email: string;
   role: string;
+  avatarUrl?: string | null;
   profile: {
     memberCode: string;
     designation: string;
@@ -17,10 +25,57 @@ export interface AdminMemberItem {
     wing: string;
     phone: string | null;
     bloodGroup: string | null;
+    district: string | null;
+    upazila: string | null;
+    bio: string | null;
     isCommittee: boolean;
     committeeOrder: number;
     status: string;
   } | null;
+}
+
+interface MemberEditDraft {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  avatarUrl: string;
+  memberCode: string;
+  designation: string;
+  designationEn: string;
+  wing: string;
+  phone: string;
+  bloodGroup: string;
+  district: string;
+  upazila: string;
+  bio: string;
+  isCommittee: boolean;
+  committeeOrder: number;
+  status: string;
+}
+
+const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
+
+function toEditDraft(m: AdminMemberItem): MemberEditDraft {
+  return {
+    userId: m.id,
+    name: m.name,
+    email: m.email,
+    role: m.role,
+    avatarUrl: m.avatarUrl || "",
+    memberCode: m.profile?.memberCode || "",
+    designation: m.profile?.designation || "সদস্য",
+    designationEn: m.profile?.designationEn || "Member",
+    wing: m.profile?.wing || "MAIN",
+    phone: m.profile?.phone || "",
+    bloodGroup: m.profile?.bloodGroup || "",
+    district: m.profile?.district || "",
+    upazila: m.profile?.upazila || "",
+    bio: m.profile?.bio || "",
+    isCommittee: Boolean(m.profile?.isCommittee),
+    committeeOrder: m.profile?.committeeOrder ?? 99,
+    status: m.profile?.status || "ACTIVE",
+  };
 }
 
 export function AdminMembersPanel({
@@ -32,6 +87,8 @@ export function AdminMembersPanel({
 }) {
   const [members, setMembers] = useState(initialMembers);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [rowMsg, setRowMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   // Add Committee Member form
   const [name, setName] = useState("");
@@ -47,17 +104,64 @@ export function AdminMembersPanel({
   const [creating, setCreating] = useState(false);
   const [msg, setMsg] = useState("");
 
-  const handlePhotoUpload = async (file: File | undefined) => {
-    if (!file) return;
+  // Full Member Edit Modal
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [draft, setDraft] = useState<MemberEditDraft | null>(null);
+  const [modalSaving, setModalSaving] = useState(false);
+  const [uploadingModalPhoto, setUploadingModalPhoto] = useState(false);
+  const [modalError, setModalError] = useState("");
+
+  const filteredMembers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return members;
+    return members.filter((m) =>
+      [
+        m.name,
+        m.email,
+        m.profile?.memberCode,
+        m.profile?.phone,
+        m.profile?.designation,
+        m.profile?.wing,
+        m.profile?.upazila,
+      ]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q))
+    );
+  }, [members, search]);
+
+  const uploadImage = async (file: File | undefined) => {
+    if (!file) return null;
     const targetFile = file.type.startsWith("image/")
       ? (await compressImageToKB(file, { targetMaxKB: 140, maxDimension: 1000 })).file
       : file;
     const fd = new FormData();
     fd.append("file", targetFile);
     const res = await fetch("/api/upload", { method: "POST", body: fd });
-    if (res.ok) {
-      const data = await res.json();
-      setAvatarUrl(data.url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data.url === "string" ? data.url : null;
+  };
+
+  const handlePhotoUpload = async (file: File | undefined) => {
+    const uploaded = await uploadImage(file);
+    if (uploaded) setAvatarUrl(uploaded);
+  };
+
+  const handleModalPhotoUpload = async (file: File | undefined) => {
+    if (!file || !draft) return;
+    setUploadingModalPhoto(true);
+    setModalError("");
+    try {
+      const uploaded = await uploadImage(file);
+      if (uploaded) {
+        setDraft((prev) => (prev ? { ...prev, avatarUrl: uploaded } : null));
+      } else {
+        setModalError(
+          lang === "bn" ? "ছবি আপলোড করা যায়নি।" : "Photo upload failed."
+        );
+      }
+    } finally {
+      setUploadingModalPhoto(false);
     }
   };
 
@@ -127,8 +231,9 @@ export function AdminMembersPanel({
 
   const saveMember = async (m: AdminMemberItem) => {
     setSavingId(m.id);
+    setRowMsg(null);
     try {
-      await fetch("/api/members", {
+      const res = await fetch("/api/members", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -142,8 +247,88 @@ export function AdminMembersPanel({
           status: m.profile?.status,
         }),
       });
+      const data = await res.json();
+      if (res.ok && data.member) {
+        setMembers((prev) =>
+          prev.map((item) => (item.id === m.id ? data.member : item))
+        );
+        setRowMsg({
+          type: "ok",
+          text:
+            lang === "bn"
+              ? `${m.name}-এর তথ্য সংরক্ষিত হয়েছে।`
+              : `Saved changes for ${m.name}.`,
+        });
+      } else {
+        setRowMsg({
+          type: "err",
+          text: data.error || "Failed to update member.",
+        });
+      }
     } finally {
       setSavingId(null);
+    }
+  };
+
+  const openEditModal = (m: AdminMemberItem) => {
+    setDraft(toEditDraft(m));
+    setModalError("");
+    dialogRef.current?.showModal();
+  };
+
+  const saveDraftModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draft || modalSaving) return;
+    setModalSaving(true);
+    setModalError("");
+    try {
+      const res = await fetch("/api/members", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: draft.userId,
+          name: draft.name,
+          email: draft.email,
+          role: draft.role,
+          avatarUrl: draft.avatarUrl || null,
+          memberCode: draft.memberCode,
+          designation: draft.designation,
+          designationEn: draft.designationEn,
+          wing: draft.wing,
+          phone: draft.phone,
+          bloodGroup: draft.bloodGroup,
+          district: draft.district,
+          upazila: draft.upazila,
+          bio: draft.bio,
+          isCommittee: draft.isCommittee,
+          committeeOrder: draft.committeeOrder,
+          status: draft.status,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setModalError(data.error || "Failed to update member details.");
+        return;
+      }
+      if (data.member) {
+        setMembers((prev) =>
+          prev.map((item) => (item.id === draft.userId ? data.member : item))
+        );
+      }
+      setRowMsg({
+        type: "ok",
+        text:
+          lang === "bn"
+            ? `${draft.name}-এর সম্পূর্ণ তথ্য আপডেট করা হয়েছে।`
+            : `Updated full profile for ${draft.name}.`,
+      });
+      dialogRef.current?.close();
+    } catch {
+      setModalError(
+        lang === "bn" ? "সার্ভারে সংযোগ দেওয়া যায়নি।" : "Network error."
+      );
+    } finally {
+      setModalSaving(false);
     }
   };
 
@@ -267,18 +452,66 @@ export function AdminMembersPanel({
         </button>
       </form>
 
+      {/* Search & Status Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={
+              lang === "bn"
+                ? "নাম, আইডি, মোবাইল, পদবি দিয়ে খুঁজুন..."
+                : "Search name, code, phone, designation..."
+            }
+            className="bc-input pl-10 text-sm"
+          />
+        </div>
+        <div className="text-xs text-[var(--text-muted)] font-semibold">
+          {lang === "bn"
+            ? `মোট সদস্য: ${filteredMembers.length}`
+            : `Showing ${filteredMembers.length} members`}
+        </div>
+      </div>
+
+      {rowMsg && (
+        <div
+          className={`px-4 py-2.5 rounded-xl text-xs font-semibold border ${
+            rowMsg.type === "ok"
+              ? "bg-[var(--emerald)]/10 text-[var(--emerald)] border-[var(--emerald)]/30"
+              : "bg-[var(--danger)]/10 text-[var(--danger)] border-[var(--danger)]/30"
+          }`}
+        >
+          {rowMsg.text}
+        </div>
+      )}
+
       {/* Existing Members (Mobile Cards + Desktop Table) */}
       <div className="grid grid-cols-1 gap-3 md:hidden">
-        {members.map((m) => (
+        {filteredMembers.map((m) => (
           <div
             key={m.id}
             className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="font-bold text-base truncate">{m.name}</div>
-                <div className="text-xs text-[var(--text-muted)] truncate">
-                  {m.profile?.memberCode || "—"} • {m.email}
+              <div className="flex items-center gap-2.5 min-w-0">
+                {m.avatarUrl ? (
+                  <img
+                    src={m.avatarUrl}
+                    alt={m.name}
+                    className="w-10 h-10 rounded-full object-cover border border-[var(--border)] shrink-0"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-[var(--saffron)]/15 text-[var(--saffron)] font-bold text-sm flex items-center justify-center shrink-0">
+                    {m.name.slice(0, 1)}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="font-bold text-base truncate">{m.name}</div>
+                  <div className="text-xs text-[var(--text-muted)] truncate">
+                    {m.profile?.memberCode || "—"} • {m.profile?.phone || m.email}
+                  </div>
                 </div>
               </div>
               <label className="inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 cursor-pointer">
@@ -343,15 +576,25 @@ export function AdminMembersPanel({
               </div>
             </div>
 
-            <button
-              type="button"
-              disabled={savingId === m.id}
-              onClick={() => saveMember(m)}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer disabled:opacity-50"
-            >
-              <Save className="w-3.5 h-3.5" />
-              Save
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => openEditModal(m)}
+                className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--surface-muted)] hover:border-[var(--saffron)] cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                {lang === "bn" ? "বিস্তারিত এডিট" : "Edit Details"}
+              </button>
+              <button
+                type="button"
+                disabled={savingId === m.id}
+                onClick={() => saveMember(m)}
+                className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {lang === "bn" ? "সংরক্ষণ" : "Save"}
+              </button>
+            </div>
           </div>
         ))}
       </div>
@@ -366,16 +609,38 @@ export function AdminMembersPanel({
               <th className="p-4">{lang === "bn" ? "ক্রম" : "Order"}</th>
               <th className="p-4">{lang === "bn" ? "ভূমিকা" : "Role"}</th>
               <th className="p-4">{lang === "bn" ? "পর্ষদে দেখান" : "Committee"}</th>
-              <th className="p-4 text-right">{lang === "bn" ? "সংরক্ষণ" : "Save"}</th>
+              <th className="p-4 text-right">{lang === "bn" ? "অ্যাকশন" : "Actions"}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
-            {members.map((m) => (
+            {filteredMembers.map((m) => (
               <tr key={m.id}>
                 <td className="p-4">
-                  <div className="font-bold">{m.name}</div>
-                  <div className="text-xs text-[var(--text-muted)]">
-                    {m.profile?.memberCode || "—"} • {m.email}
+                  <div className="flex items-center gap-2.5">
+                    {m.avatarUrl ? (
+                      <img
+                        src={m.avatarUrl}
+                        alt={m.name}
+                        className="w-9 h-9 rounded-full object-cover border border-[var(--border)] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-9 h-9 rounded-full bg-[var(--saffron)]/15 text-[var(--saffron)] font-bold text-xs flex items-center justify-center shrink-0">
+                        {m.name.slice(0, 1)}
+                      </div>
+                    )}
+                    <div>
+                      <div className="font-bold flex items-center gap-2">
+                        <span>{m.name}</span>
+                        {m.profile?.status === "SUSPENDED" && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--danger)]/15 text-[var(--danger)]">
+                            SUSPENDED
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        {m.profile?.memberCode || "—"} • {m.profile?.phone || m.email}
+                      </div>
+                    </div>
                   </div>
                 </td>
                 <td className="p-4">
@@ -442,21 +707,450 @@ export function AdminMembersPanel({
                   </label>
                 </td>
                 <td className="p-4 text-right">
-                  <button
-                    type="button"
-                    disabled={savingId === m.id}
-                    onClick={() => saveMember(m)}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer disabled:opacity-50"
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    Save
-                  </button>
+                  <div className="inline-flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(m)}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--surface-muted)] hover:border-[var(--saffron)] cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      {lang === "bn" ? "এডিট" : "Edit"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingId === m.id}
+                      onClick={() => saveMember(m)}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer disabled:opacity-50"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      {lang === "bn" ? "সংরক্ষণ" : "Save"}
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* Full Member Details Editor Modal */}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="member-edit-title"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom
+          ) {
+            dialogRef.current?.close();
+          }
+        }}
+      >
+        {draft && (
+          <form onSubmit={saveDraftModal} className="flex flex-col max-h-[90dvh]">
+            {/* Sticky Header */}
+            <div className="p-4 sm:p-6 border-b border-[var(--border)] flex items-center justify-between gap-3 bg-[var(--surface)]">
+              <div className="min-w-0">
+                <h1
+                  id="member-edit-title"
+                  className="font-display text-lg sm:text-xl font-bold truncate"
+                >
+                  {lang === "bn" ? "সদস্যের তথ্য সম্পাদনা" : "Edit Member Details"}
+                </h1>
+                <p className="text-xs text-[var(--text-muted)] truncate">
+                  {draft.memberCode || draft.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => dialogRef.current?.close()}
+                aria-label="Close modal"
+                className="p-2 rounded-full hover:bg-[var(--surface-muted)] cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Scrollable Form Fields */}
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+              {/* Avatar Row */}
+              <div className="flex flex-wrap items-center gap-4 p-3 rounded-xl bg-[var(--surface-muted)]/70 border border-[var(--border)]">
+                {draft.avatarUrl ? (
+                  <img
+                    src={draft.avatarUrl}
+                    alt={draft.name}
+                    className="w-16 h-16 rounded-2xl object-cover border border-[var(--border)] shrink-0"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-2xl bg-[var(--saffron)]/15 text-[var(--saffron)] font-bold text-xl flex items-center justify-center shrink-0">
+                    {draft.name.slice(0, 1) || "?"}
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] text-xs font-semibold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5 text-[var(--saffron)]" />
+                    <span>
+                      {uploadingModalPhoto
+                        ? lang === "bn"
+                          ? "আপলোড হচ্ছে..."
+                          : "Uploading..."
+                        : lang === "bn"
+                          ? "নতুন ছবি আপলোড"
+                          : "Upload Photo"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="visually-hidden"
+                      onChange={(e) => handleModalPhotoUpload(e.target.files?.[0])}
+                    />
+                  </label>
+                  {draft.avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft((p) => (p ? { ...p, avatarUrl: "" } : null))
+                      }
+                      className="px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold hover:text-[var(--danger)] cursor-pointer"
+                    >
+                      {lang === "bn" ? "ছবি মুছুন" : "Remove"}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="edit-member-name"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "পূর্ণ নাম *" : "Full Name *"}
+                  </label>
+                  <input
+                    id="edit-member-name"
+                    type="text"
+                    required
+                    value={draft.name}
+                    onChange={(e) =>
+                      setDraft((p) => (p ? { ...p, name: e.target.value } : null))
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-email"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "ইমেইল *" : "Email *"}
+                  </label>
+                  <input
+                    id="edit-member-email"
+                    type="email"
+                    required
+                    value={draft.email}
+                    onChange={(e) =>
+                      setDraft((p) => (p ? { ...p, email: e.target.value } : null))
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-phone"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "মোবাইল নম্বর" : "Phone"}
+                  </label>
+                  <input
+                    id="edit-member-phone"
+                    type="tel"
+                    value={draft.phone}
+                    onChange={(e) =>
+                      setDraft((p) => (p ? { ...p, phone: e.target.value } : null))
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-code"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "সদস্য কোড / আইডি" : "Member Code"}
+                  </label>
+                  <input
+                    id="edit-member-code"
+                    type="text"
+                    value={draft.memberCode}
+                    onChange={(e) =>
+                      setDraft((p) =>
+                        p ? { ...p, memberCode: e.target.value } : null
+                      )
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-designation"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "পদবি (বাংলা)" : "Designation (BN)"}
+                  </label>
+                  <input
+                    id="edit-member-designation"
+                    type="text"
+                    value={draft.designation}
+                    onChange={(e) =>
+                      setDraft((p) =>
+                        p ? { ...p, designation: e.target.value } : null
+                      )
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-designation-en"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "পদবি (ইংরেজি)" : "Designation (EN)"}
+                  </label>
+                  <input
+                    id="edit-member-designation-en"
+                    type="text"
+                    value={draft.designationEn}
+                    onChange={(e) =>
+                      setDraft((p) =>
+                        p ? { ...p, designationEn: e.target.value } : null
+                      )
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-wing"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "বিভাগ / শাখা" : "Wing / Branch"}
+                  </label>
+                  <input
+                    id="edit-member-wing"
+                    type="text"
+                    value={draft.wing}
+                    onChange={(e) =>
+                      setDraft((p) => (p ? { ...p, wing: e.target.value } : null))
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-blood"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "রক্তের গ্রুপ" : "Blood Group"}
+                  </label>
+                  <select
+                    id="edit-member-blood"
+                    value={draft.bloodGroup}
+                    onChange={(e) =>
+                      setDraft((p) =>
+                        p ? { ...p, bloodGroup: e.target.value } : null
+                      )
+                    }
+                    className="bc-input text-sm"
+                  >
+                    <option value="">
+                      {lang === "bn" ? "নির্বাচন করুন" : "Select"}
+                    </option>
+                    {BLOOD_GROUPS.map((bg) => (
+                      <option key={bg} value={bg}>
+                        {bg}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-district"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "জেলা" : "District"}
+                  </label>
+                  <input
+                    id="edit-member-district"
+                    type="text"
+                    value={draft.district}
+                    onChange={(e) =>
+                      setDraft((p) =>
+                        p ? { ...p, district: e.target.value } : null
+                      )
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-upazila"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "উপজেলা / অঞ্চল" : "Upazila / Area"}
+                  </label>
+                  <input
+                    id="edit-member-upazila"
+                    type="text"
+                    value={draft.upazila}
+                    onChange={(e) =>
+                      setDraft((p) =>
+                        p ? { ...p, upazila: e.target.value } : null
+                      )
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-role"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "ভূমিকা (Role)" : "Role"}
+                  </label>
+                  <select
+                    id="edit-member-role"
+                    value={draft.role}
+                    onChange={(e) =>
+                      setDraft((p) => (p ? { ...p, role: e.target.value } : null))
+                    }
+                    className="bc-input text-sm"
+                  >
+                    <option value="MEMBER">MEMBER</option>
+                    <option value="MODERATOR">MODERATOR</option>
+                    <option value="ADMIN">ADMIN</option>
+                    <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-status"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "সদস্য অবস্থা" : "Status"}
+                  </label>
+                  <select
+                    id="edit-member-status"
+                    value={draft.status}
+                    onChange={(e) =>
+                      setDraft((p) =>
+                        p ? { ...p, status: e.target.value } : null
+                      )
+                    }
+                    className="bc-input text-sm"
+                  >
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="SUSPENDED">SUSPENDED</option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-member-order"
+                    className="block text-xs font-semibold mb-1"
+                  >
+                    {lang === "bn" ? "কমিটি ক্রম (Order)" : "Committee Order"}
+                  </label>
+                  <input
+                    id="edit-member-order"
+                    type="number"
+                    min={1}
+                    value={draft.committeeOrder}
+                    onChange={(e) =>
+                      setDraft((p) =>
+                        p
+                          ? { ...p, committeeOrder: Number(e.target.value) || 1 }
+                          : null
+                      )
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div className="flex items-end pb-2">
+                  <label className="inline-flex items-center gap-2 text-sm font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.isCommittee}
+                      onChange={(e) =>
+                        setDraft((p) =>
+                          p ? { ...p, isCommittee: e.target.checked } : null
+                        )
+                      }
+                    />
+                    <span>
+                      {lang === "bn"
+                        ? "কার্যকরী / স্থায়ী কমিটিতে দেখান"
+                        : "Show on Committee Page"}
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edit-member-bio"
+                  className="block text-xs font-semibold mb-1"
+                >
+                  {lang === "bn" ? "সংক্ষিপ্ত পরিচিতি (Bio)" : "Short Bio"}
+                </label>
+                <textarea
+                  id="edit-member-bio"
+                  rows={3}
+                  value={draft.bio}
+                  onChange={(e) =>
+                    setDraft((p) => (p ? { ...p, bio: e.target.value } : null))
+                  }
+                  className="bc-input text-sm"
+                />
+              </div>
+
+              {modalError && (
+                <div className="p-3 rounded-xl bg-[var(--danger)]/10 text-[var(--danger)] text-xs font-semibold">
+                  {modalError}
+                </div>
+              )}
+            </div>
+
+            {/* Sticky Footer */}
+            <div className="p-4 sm:px-6 border-t border-[var(--border)] bg-[var(--surface)] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => dialogRef.current?.close()}
+                className="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border)] cursor-pointer"
+              >
+                {lang === "bn" ? "বাতিল" : "Cancel"}
+              </button>
+              <button
+                type="submit"
+                disabled={modalSaving || uploadingModalPhoto}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {modalSaving
+                  ? lang === "bn"
+                    ? "সংরক্ষণ হচ্ছে..."
+                    : "Saving..."
+                  : lang === "bn"
+                    ? "পরিবর্তন সংরক্ষণ করুন"
+                    : "Save Changes"}
+              </button>
+            </div>
+          </form>
+        )}
+      </dialog>
     </div>
   );
 }

@@ -39,16 +39,51 @@ export async function PATCH(
 
     let linkedUserId = existingApp.userId;
 
+    const nextApplicantName =
+      body.applicantName !== undefined
+        ? String(body.applicantName).trim()
+        : existingApp.applicantName;
+    if (!nextApplicantName) {
+      return NextResponse.json(
+        { error: "Applicant name cannot be empty." },
+        { status: 400 }
+      );
+    }
+
+    const nextApplicantEmail =
+      body.applicantEmail !== undefined
+        ? String(body.applicantEmail).trim().toLowerCase()
+        : existingApp.applicantEmail;
+    const nextApplicantPhone =
+      body.applicantPhone !== undefined
+        ? String(body.applicantPhone).trim()
+        : existingApp.applicantPhone;
+
+    let nextAnswersJson = existingApp.answersJson;
+    if (body.answers && typeof body.answers === "object") {
+      let currentAnswers: Record<string, unknown> = {};
+      try {
+        currentAnswers = JSON.parse(existingApp.answersJson);
+      } catch {
+        currentAnswers = {};
+      }
+      const merged = {
+        ...currentAnswers,
+        ...(body.answers as Record<string, unknown>),
+      };
+      nextAnswersJson = JSON.stringify(merged);
+    }
+
     // One-click Approve -> automatically provision or upgrade User + MemberProfile
     if (status === "APPROVED") {
       let answers: Record<string, unknown> = {};
       try {
-        answers = JSON.parse(existingApp.answersJson);
+        answers = JSON.parse(nextAnswersJson);
       } catch {
         answers = {};
       }
 
-      const email = existingApp.applicantEmail.toLowerCase();
+      const email = nextApplicantEmail.toLowerCase();
       let targetUser = linkedUserId
         ? await prisma.user.findUnique({
             where: { id: linkedUserId },
@@ -90,7 +125,7 @@ export async function PATCH(
 
         targetUser = await prisma.user.create({
           data: {
-            name: existingApp.applicantName,
+            name: nextApplicantName,
             email: safeEmail,
             passwordHash: tempPassHash,
             role: "MEMBER",
@@ -101,7 +136,7 @@ export async function PATCH(
                 designation: "সক্রিয় সদস্য",
                 designationEn: "Active Member",
                 wing,
-                phone: existingApp.applicantPhone,
+                phone: nextApplicantPhone,
                 bloodGroup,
                 upazila,
                 status: "ACTIVE",
@@ -119,7 +154,7 @@ export async function PATCH(
             designation: "সক্রিয় সদস্য",
             designationEn: "Active Member",
             wing,
-            phone: existingApp.applicantPhone,
+            phone: nextApplicantPhone,
             bloodGroup,
             upazila,
             status: "ACTIVE",
@@ -131,6 +166,7 @@ export async function PATCH(
           data: {
             status: "ACTIVE",
             wing,
+            phone: nextApplicantPhone,
             ...(bloodGroup ? { bloodGroup } : {}),
             ...(upazila ? { upazila } : {}),
           },
@@ -143,6 +179,16 @@ export async function PATCH(
     const updated = await prisma.recruitmentApplication.update({
       where: { id },
       data: {
+        ...(body.applicantName !== undefined
+          ? { applicantName: nextApplicantName }
+          : {}),
+        ...(body.applicantEmail !== undefined
+          ? { applicantEmail: nextApplicantEmail }
+          : {}),
+        ...(body.applicantPhone !== undefined
+          ? { applicantPhone: nextApplicantPhone }
+          : {}),
+        ...(body.answers !== undefined ? { answersJson: nextAnswersJson } : {}),
         ...(status ? { status } : {}),
         ...(body.reviewerNotes !== undefined
           ? { reviewerNotes: String(body.reviewerNotes) }

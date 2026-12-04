@@ -114,9 +114,17 @@ export async function PATCH(req: Request) {
 
   try {
     const body = await req.json();
-    const userId = String(body.userId || "");
+    const userId = String(body.userId || "").trim();
     if (!userId) {
       return NextResponse.json({ error: "userId is required." }, { status: 400 });
+    }
+
+    const existing = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, role: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Member not found." }, { status: 404 });
     }
 
     const validRoles = new Set(["MEMBER", "MODERATOR", "ADMIN", "SUPER_ADMIN"]);
@@ -125,36 +133,121 @@ export async function PATCH(req: Request) {
         ? String(body.role)
         : undefined;
 
+    const nextName =
+      body.name !== undefined ? String(body.name).trim() : undefined;
+    if (nextName !== undefined && !nextName) {
+      return NextResponse.json(
+        { error: "Member name cannot be empty." },
+        { status: 400 }
+      );
+    }
+
+    let nextEmail: string | undefined;
+    if (body.email !== undefined) {
+      const normalizedEmail = String(body.email).trim().toLowerCase();
+      if (!normalizedEmail || !normalizedEmail.includes("@")) {
+        return NextResponse.json(
+          { error: "Please provide a valid email address." },
+          { status: 400 }
+        );
+      }
+      if (normalizedEmail !== existing.email) {
+        const collision = await prisma.user.findUnique({
+          where: { email: normalizedEmail },
+          select: { id: true },
+        });
+        if (collision && collision.id !== userId) {
+          return NextResponse.json(
+            { error: "Another member already uses this email." },
+            { status: 409 }
+          );
+        }
+      }
+      nextEmail = normalizedEmail;
+    }
+
+    const validStatuses = new Set(["ACTIVE", "SUSPENDED"]);
+    const nextStatus =
+      body.status !== undefined && validStatuses.has(String(body.status))
+        ? String(body.status)
+        : undefined;
+
+    const toNullableString = (val: unknown) => {
+      if (val === undefined) return undefined;
+      if (val === null) return null;
+      const trimmed = String(val).trim();
+      return trimmed.length > 0 ? trimmed : null;
+    };
+
+    const profileUpdateData = {
+      ...(body.memberCode !== undefined && String(body.memberCode).trim()
+        ? { memberCode: String(body.memberCode).trim() }
+        : {}),
+      ...(body.designation !== undefined
+        ? { designation: String(body.designation).trim() || "সদস্য" }
+        : {}),
+      ...(body.designationEn !== undefined
+        ? { designationEn: String(body.designationEn).trim() || "Member" }
+        : {}),
+      ...(body.wing !== undefined
+        ? { wing: String(body.wing).trim() || "MAIN" }
+        : {}),
+      ...(body.bio !== undefined ? { bio: toNullableString(body.bio) } : {}),
+      ...(body.bloodGroup !== undefined
+        ? { bloodGroup: toNullableString(body.bloodGroup) }
+        : {}),
+      ...(body.district !== undefined
+        ? { district: toNullableString(body.district) }
+        : {}),
+      ...(body.upazila !== undefined
+        ? { upazila: toNullableString(body.upazila) }
+        : {}),
+      ...(body.phone !== undefined
+        ? { phone: toNullableString(body.phone) }
+        : {}),
+      ...(body.isCommittee !== undefined
+        ? { isCommittee: Boolean(body.isCommittee) }
+        : {}),
+      ...(body.committeeOrder !== undefined
+        ? { committeeOrder: Number(body.committeeOrder) || 0 }
+        : {}),
+      ...(nextStatus !== undefined ? { status: nextStatus } : {}),
+    };
+
     const updated = await prisma.user.update({
       where: { id: userId },
       data: {
+        ...(nextName !== undefined ? { name: nextName } : {}),
+        ...(nextEmail !== undefined ? { email: nextEmail } : {}),
         ...(role ? { role } : {}),
-        ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl } : {}),
-        profile: {
-          update: {
-            ...(body.designation !== undefined
-              ? { designation: String(body.designation) }
-              : {}),
-            ...(body.designationEn !== undefined
-              ? { designationEn: String(body.designationEn) }
-              : {}),
-            ...(body.wing !== undefined ? { wing: String(body.wing) } : {}),
-            ...(body.bio !== undefined ? { bio: String(body.bio) } : {}),
-            ...(body.upazila !== undefined
-              ? { upazila: String(body.upazila) }
-              : {}),
-            ...(body.phone !== undefined ? { phone: String(body.phone) } : {}),
-            ...(body.isCommittee !== undefined
-              ? { isCommittee: Boolean(body.isCommittee) }
-              : {}),
-            ...(body.committeeOrder !== undefined
-              ? { committeeOrder: Number(body.committeeOrder) }
-              : {}),
-            ...(body.status !== undefined
-              ? { status: String(body.status) }
-              : {}),
-          },
-        },
+        ...(body.avatarUrl !== undefined
+          ? { avatarUrl: toNullableString(body.avatarUrl) }
+          : {}),
+        ...(Object.keys(profileUpdateData).length > 0
+          ? {
+              profile: {
+                upsert: {
+                  create: {
+                    memberCode:
+                      profileUpdateData.memberCode ||
+                      `BC-${Date.now().toString(36).toUpperCase().slice(-5)}`,
+                    designation: profileUpdateData.designation || "সদস্য",
+                    designationEn: profileUpdateData.designationEn || "Member",
+                    wing: profileUpdateData.wing || "MAIN",
+                    phone: profileUpdateData.phone ?? null,
+                    bloodGroup: profileUpdateData.bloodGroup ?? null,
+                    district: profileUpdateData.district ?? null,
+                    upazila: profileUpdateData.upazila ?? null,
+                    bio: profileUpdateData.bio ?? null,
+                    isCommittee: profileUpdateData.isCommittee ?? false,
+                    committeeOrder: profileUpdateData.committeeOrder ?? 99,
+                    status: profileUpdateData.status || "ACTIVE",
+                  },
+                  update: profileUpdateData,
+                },
+              },
+            }
+          : {}),
       },
       select: {
         id: true,
@@ -162,7 +255,22 @@ export async function PATCH(req: Request) {
         email: true,
         role: true,
         avatarUrl: true,
-        profile: true,
+        profile: {
+          select: {
+            memberCode: true,
+            designation: true,
+            designationEn: true,
+            wing: true,
+            phone: true,
+            bloodGroup: true,
+            district: true,
+            upazila: true,
+            bio: true,
+            isCommittee: true,
+            committeeOrder: true,
+            status: true,
+          },
+        },
       },
     });
 

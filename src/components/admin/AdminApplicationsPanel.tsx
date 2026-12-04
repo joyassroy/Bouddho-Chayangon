@@ -5,6 +5,8 @@ import {
   Download,
   Eye,
   CheckCircle,
+  Pencil,
+  Save,
   XCircle,
   X,
   Phone,
@@ -43,6 +45,13 @@ export function AdminApplicationsPanel({
   const [selected, setSelected] = useState<ApplicationItem | null>(null);
   const [notes, setNotes] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [editMode, setEditMode] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editAnswers, setEditAnswers] = useState<Record<string, unknown>>({});
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const fieldMap = useMemo(() => {
@@ -78,7 +87,53 @@ export function AdminApplicationsPanel({
   const openDetails = (app: ApplicationItem) => {
     setSelected(app);
     setNotes(app.reviewerNotes || "");
+    setEditMode(false);
+    setEditName(app.applicantName);
+    setEditPhone(app.applicantPhone);
+    setEditEmail(app.applicantEmail);
+    setEditAnswers(parsedAnswers(app.answersJson));
+    setSaveFeedback("");
     dialogRef.current?.showModal();
+  };
+
+  const saveApplicationDetails = async () => {
+    if (!selected || savingDetails) return;
+    setSavingDetails(true);
+    setSaveFeedback("");
+    try {
+      const res = await fetch(`/api/recruitment/applications/${selected.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          applicantName: editName,
+          applicantPhone: editPhone,
+          applicantEmail: editEmail,
+          reviewerNotes: notes,
+          answers: editAnswers,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSaveFeedback(data.error || "Failed to update details.");
+        return;
+      }
+      const nextApp: ApplicationItem = {
+        ...selected,
+        applicantName: data.application.applicantName,
+        applicantPhone: data.application.applicantPhone,
+        applicantEmail: data.application.applicantEmail,
+        answersJson: data.application.answersJson,
+        reviewerNotes: data.application.reviewerNotes,
+      };
+      setApps((prev) => prev.map((a) => (a.id === selected.id ? nextApp : a)));
+      setSelected(nextApp);
+      setEditMode(false);
+      setSaveFeedback(
+        lang === "bn" ? "আবেদনের তথ্য সংরক্ষিত হয়েছে!" : "Details saved!"
+      );
+    } finally {
+      setSavingDetails(false);
+    }
   };
 
   const updateStatus = async (
@@ -510,18 +565,91 @@ export function AdminApplicationsPanel({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => dialogRef.current?.close()}
-                  aria-label="Close modal"
-                  className="p-2 rounded-full hover:bg-[var(--surface-muted)] cursor-pointer shrink-0"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!editMode) {
+                        setEditName(selected.applicantName);
+                        setEditPhone(selected.applicantPhone);
+                        setEditEmail(selected.applicantEmail);
+                        setEditAnswers(parsedAnswers(selected.answersJson));
+                      }
+                      setEditMode((v) => !v);
+                      setSaveFeedback("");
+                    }}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${
+                      editMode
+                        ? "bg-[var(--saffron)] text-[var(--saffron-text)] border-transparent"
+                        : "border-[var(--border)] bg-[var(--surface-muted)] hover:border-[var(--saffron)]"
+                    }`}
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    {editMode
+                      ? lang === "bn"
+                        ? "ভিউ মোড"
+                        : "View Mode"
+                      : lang === "bn"
+                        ? "তথ্য এডিট"
+                        : "Edit Details"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => dialogRef.current?.close()}
+                    aria-label="Close modal"
+                    className="p-2 rounded-full hover:bg-[var(--surface-muted)] cursor-pointer shrink-0"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
               {/* Scrollable Full Answers Body */}
               <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                {saveFeedback && (
+                  <div className="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--emerald)]/10 text-[var(--emerald)] border border-[var(--emerald)]/30">
+                    {saveFeedback}
+                  </div>
+                )}
+
+                {editMode && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl border border-[var(--saffron)]/40 bg-[var(--surface-muted)]/60">
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        {lang === "bn" ? "নাম *" : "Name *"}
+                      </label>
+                      <input
+                        type="text"
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="bc-input text-xs min-h-[40px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        {lang === "bn" ? "মোবাইল" : "Phone"}
+                      </label>
+                      <input
+                        type="tel"
+                        value={editPhone}
+                        onChange={(e) => setEditPhone(e.target.value)}
+                        className="bc-input text-xs min-h-[40px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        {lang === "bn" ? "ইমেইল" : "Email"}
+                      </label>
+                      <input
+                        type="email"
+                        value={editEmail}
+                        onChange={(e) => setEditEmail(e.target.value)}
+                        className="bc-input text-xs min-h-[40px]"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {entries.map(({ key, label, value }) => {
                     const isImageVal =
@@ -542,7 +670,7 @@ export function AdminApplicationsPanel({
                       <div
                         key={key}
                         className={`p-3 rounded-xl bg-[var(--surface-muted)]/70 border border-[var(--border)] text-xs space-y-1 ${
-                          isImageVal || String(value).length > 60
+                          isImageVal || String(value).length > 60 || editMode
                             ? "sm:col-span-2"
                             : ""
                         }`}
@@ -550,54 +678,93 @@ export function AdminApplicationsPanel({
                         <div className="font-bold text-[var(--maroon)]">
                           {label}
                         </div>
-                        <div className="text-[var(--text)] break-words">
-                          {isImageVal ? (
-                            <div className="space-y-2 pt-1">
-                              <img
-                                src={String(value)}
-                                alt={label}
-                                className="max-h-56 rounded-xl border border-[var(--border)] object-contain bg-black/5"
-                              />
+                        {editMode && !isImageVal && typeof value !== "boolean" ? (
+                          <input
+                            type="text"
+                            value={
+                              Array.isArray(editAnswers[key])
+                                ? (editAnswers[key] as unknown[]).join(", ")
+                                : String(editAnswers[key] ?? "")
+                            }
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              setEditAnswers((prev) => ({
+                                ...prev,
+                                [key]: nextVal,
+                              }));
+                            }}
+                            className="bc-input text-xs min-h-[38px]"
+                          />
+                        ) : (
+                          <div className="text-[var(--text)] break-words">
+                            {isImageVal ? (
+                              <div className="space-y-2 pt-1">
+                                <img
+                                  src={String(value)}
+                                  alt={label}
+                                  className="max-h-56 rounded-xl border border-[var(--border)] object-contain bg-black/5"
+                                />
+                                <a
+                                  href={String(value)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-block underline font-semibold text-[var(--emerald)]"
+                                >
+                                  {lang === "bn"
+                                    ? "পূর্ণ সাইজে ছবি দেখুন"
+                                    : "Open Full Image"}
+                                </a>
+                              </div>
+                            ) : isUrlVal ? (
                               <a
                                 href={String(value)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-block underline font-semibold text-[var(--emerald)]"
+                                className="underline font-semibold text-[var(--saffron)] break-all"
                               >
-                                {lang === "bn"
-                                  ? "পূর্ণ সাইজে ছবি দেখুন"
-                                  : "Open Full Image"}
+                                {String(value)}
                               </a>
-                            </div>
-                          ) : isUrlVal ? (
-                            <a
-                              href={String(value)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="underline font-semibold text-[var(--saffron)] break-all"
-                            >
-                              {String(value)}
-                            </a>
-                          ) : typeof value === "boolean" ? (
-                            value ? (
-                              lang === "bn" ? (
-                                "✓ সম্মত"
+                            ) : typeof value === "boolean" ? (
+                              value ? (
+                                lang === "bn" ? (
+                                  "✓ সম্মত"
+                                ) : (
+                                  "✓ Agreed"
+                                )
                               ) : (
-                                "✓ Agreed"
+                                "—"
                               )
+                            ) : Array.isArray(value) ? (
+                              value.join(", ")
                             ) : (
-                              "—"
-                            )
-                          ) : Array.isArray(value) ? (
-                            value.join(", ")
-                          ) : (
-                            String(value || "—")
-                          )}
-                        </div>
+                              String(value || "—")
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
                 </div>
+
+                {editMode && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={savingDetails}
+                      onClick={saveApplicationDetails}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--emerald)] text-white cursor-pointer disabled:opacity-50"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      {savingDetails
+                        ? lang === "bn"
+                          ? "সংরক্ষণ হচ্ছে..."
+                          : "Saving..."
+                        : lang === "bn"
+                          ? "তথ্য সংরক্ষণ করুন"
+                          : "Save Changes"}
+                    </button>
+                  </div>
+                )}
 
                 <div className="space-y-1.5 pt-2">
                   <label className="block text-xs font-semibold">
