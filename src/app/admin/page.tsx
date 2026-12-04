@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
 import { getSessionUser, isAdminRole } from "@/lib/auth";
+import { parseNavConfig } from "@/lib/nav-config";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 
 async function AdminContent() {
@@ -70,9 +71,19 @@ async function AdminContent() {
         slug: p.slug,
         titleBn: p.titleBn,
         titleEn: p.titleEn,
+        excerptBn: p.excerptBn,
+        excerptEn: p.excerptEn,
+        contentBn: p.contentBn,
+        contentEn: p.contentEn,
         type: p.type,
         status: p.status,
         isPinned: p.isPinned,
+        coverImage: p.coverImage,
+        imagesJson: p.imagesJson,
+        videoUrl: p.videoUrl,
+        fbSourceUrl: p.fbSourceUrl,
+        seriesName: p.seriesName,
+        duration: p.duration,
         authorName: p.authorName,
         viewCount: p.viewCount,
         publishedAt: p.publishedAt.toISOString(),
@@ -102,12 +113,18 @@ async function AdminContent() {
         id: e.id,
         titleBn: e.titleBn,
         titleEn: e.titleEn,
+        descriptionBn: e.descriptionBn,
+        descriptionEn: e.descriptionEn,
         locationBn: e.locationBn,
+        locationEn: e.locationEn,
         eventDate: e.eventDate.toISOString(),
+        bannerImage: e.bannerImage,
+        imagesJson: e.imagesJson,
         categoryLabel: e.categoryLabel,
         registrationOpen: e.registrationOpen,
         _count: e._count,
       }))}
+      navItems={parseNavConfig(settings?.navJson)}
       settings={
         settings || {
           orgNameBn: "বৌদ্ধ ছায়াঙ্গন",

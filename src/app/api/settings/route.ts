@@ -40,6 +40,22 @@ export async function PATCH(req: Request) {
         ...(body.statsEvents !== undefined ? { statsEvents: Number(body.statsEvents) } : {}),
         ...(body.statsScholarships !== undefined ? { statsScholarships: Number(body.statsScholarships) } : {}),
         ...(body.statsWelfare !== undefined ? { statsWelfare: Number(body.statsWelfare) } : {}),
+        ...(body.navJson !== undefined
+          ? {
+              navJson:
+                typeof body.navJson === "string"
+                  ? body.navJson
+                  : JSON.stringify(body.navJson),
+            }
+          : {}),
+        ...(body.heroImagesJson !== undefined
+          ? {
+              heroImagesJson:
+                typeof body.heroImagesJson === "string"
+                  ? body.heroImagesJson
+                  : JSON.stringify(body.heroImagesJson),
+            }
+          : {}),
       },
       create: { id: "default" },
     });

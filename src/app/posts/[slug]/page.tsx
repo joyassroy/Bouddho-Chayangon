@@ -6,7 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
 import { formatDateBn } from "@/lib/utils";
+import { parseImageList } from "@/lib/nav-config";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { AutoImageSlider } from "@/components/AutoImageSlider";
 import { PostInteractions } from "@/components/PostInteractions";
 
 async function PostDetailContent({
@@ -136,25 +138,44 @@ async function PostDetailContent({
         </div>
       </header>
 
-      {/* Video Player for Vlogs, or Cover Image for Posts */}
-      {post.type === "VLOG" && post.videoUrl ? (
-        <VideoPlayer
-          videoUrl={post.videoUrl}
-          embedType={post.embedType}
-          poster={post.coverImage}
-          title={title}
-        />
-      ) : (
-        post.coverImage && (
-          <div className="rounded-3xl overflow-hidden border border-[var(--border)] aspect-[16/9] bg-[var(--surface-muted)]">
-            <img
-              src={post.coverImage}
+      {/* Video Player for Vlogs, or Auto-Sliding Gallery for Posts */}
+      {(() => {
+        const galleryImages = parseImageList(post.coverImage, post.imagesJson);
+        if (post.type === "VLOG" && post.videoUrl) {
+          return (
+            <div className="space-y-6">
+              <VideoPlayer
+                videoUrl={post.videoUrl}
+                embedType={post.embedType}
+                poster={galleryImages[0] || post.coverImage}
+                title={title}
+              />
+              {galleryImages.length > 1 && (
+                <AutoImageSlider
+                  images={galleryImages}
+                  alt={title}
+                  aspectClass="aspect-[16/9]"
+                  className="rounded-3xl border border-[var(--border)] shadow-sm"
+                  overlayGradient={false}
+                  lang={lang}
+                />
+              )}
+            </div>
+          );
+        }
+        return (
+          galleryImages.length > 0 && (
+            <AutoImageSlider
+              images={galleryImages}
               alt={title}
-              className="w-full h-full object-cover"
+              aspectClass="aspect-[16/9]"
+              className="rounded-3xl border border-[var(--border)] shadow-sm"
+              overlayGradient={galleryImages.length > 1}
+              lang={lang}
             />
-          </div>
-        )
-      )}
+          )
+        );
+      })()}
 
       {/* Rich Content Body */}
       <div className="prose-custom text-base sm:text-lg leading-relaxed whitespace-pre-line text-[var(--text)]">

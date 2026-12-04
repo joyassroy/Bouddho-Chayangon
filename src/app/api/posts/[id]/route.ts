@@ -20,6 +20,20 @@ export async function PATCH(
           : null
         : undefined;
 
+    const incomingImages = Array.isArray(body.images)
+      ? body.images
+          .map((u: unknown) => String(u || "").trim())
+          .filter(Boolean)
+      : undefined;
+
+    const nextCover =
+      incomingImages !== undefined
+        ? incomingImages[0] ||
+          (body.coverImage ? String(body.coverImage).trim() : "/images/hero-stupa.jpg")
+        : body.coverImage !== undefined
+          ? String(body.coverImage)
+          : undefined;
+
     const updated = await prisma.post.update({
       where: { id },
       data: {
@@ -30,7 +44,15 @@ export async function PATCH(
         ...(body.contentBn !== undefined ? { contentBn: String(body.contentBn) } : {}),
         ...(body.contentEn !== undefined ? { contentEn: String(body.contentEn) } : {}),
         ...(body.type !== undefined ? { type: String(body.type) } : {}),
-        ...(body.coverImage !== undefined ? { coverImage: String(body.coverImage) } : {}),
+        ...(nextCover !== undefined ? { coverImage: nextCover } : {}),
+        ...(incomingImages !== undefined
+          ? { imagesJson: JSON.stringify(incomingImages) }
+          : body.imagesJson !== undefined
+            ? { imagesJson: String(body.imagesJson) }
+            : {}),
+        ...(body.fbSourceUrl !== undefined
+          ? { fbSourceUrl: body.fbSourceUrl ? String(body.fbSourceUrl).trim() : null }
+          : {}),
         ...(videoUrl !== undefined
           ? { videoUrl, embedType: detectEmbedType(videoUrl) }
           : {}),

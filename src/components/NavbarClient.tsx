@@ -15,6 +15,7 @@ import { BrandMark } from "./BrandMark";
 import { ThemeToggle } from "./ThemeToggle";
 import { LangToggle } from "./LangToggle";
 import { dict, type Lang } from "@/lib/i18n-dict";
+import { DEFAULT_NAV_ITEMS, type NavGroupConfig } from "@/lib/nav-config";
 
 interface SubNavItem {
   href: string;
@@ -36,6 +37,7 @@ interface NavbarClientProps {
   tagline: string;
   ticker: string;
   recruitmentOpen: boolean;
+  navItems?: NavGroupConfig[];
   user: { name: string; role: string; isAdmin: boolean } | null;
 }
 
@@ -44,6 +46,7 @@ export function NavbarClient({
   orgName,
   ticker,
   recruitmentOpen,
+  navItems = DEFAULT_NAV_ITEMS,
   user,
 }: NavbarClientProps) {
   const pathname = usePathname();
@@ -77,74 +80,33 @@ export function NavbarClient({
     };
   }, []);
 
-  const navGroups: NavGroup[] = [
-    { key: "home", href: "/", label: labels.navHome },
-    {
-      key: "about",
-      href: "/about",
-      label: labels.navAbout,
-      children: [
-        { href: "/about#mission", label: labels.navMission },
-        { href: "/about#achievements", label: labels.navAchievements },
-        { href: "/about#activities", label: labels.navNotableActivities },
-        { href: "/about#structure", label: labels.navOrgStructure },
-      ],
-    },
-    {
-      key: "branches",
-      href: "/branches",
-      label: labels.navBranches,
-      children: [
-        { href: "/branches#scholarship-council", label: labels.navScholarshipBranch },
-        { href: "/branches#medical-aid", label: labels.navMedicalSubBranch },
-        { href: "/branches#education-aid", label: labels.navEducationSubBranch },
-      ],
-    },
-    {
-      key: "committee",
-      href: "/committee",
-      label: labels.navCommittee,
-      children: [
-        { href: "/committee#advisory", label: labels.navAdvisory },
-        { href: "/committee#permanent", label: labels.navPermanentCommittee },
-        { href: "/committee#executive", label: labels.navExecMain },
-        { href: "/committee#scholarship-committee", label: labels.navExecScholarship },
-        { href: "/committee#guests", label: labels.navGuests },
-        { href: "/committee#directory", label: labels.navMemberDirectory },
-      ],
-    },
-    {
-      key: "activities",
-      href: "/activities",
-      label: labels.navActivities,
-      children: [
-        { href: "/activities?year=2026", label: `${labels.navActivitiesByYear} — ২০২৬` },
-        { href: "/activities?year=2025", label: `${labels.navActivitiesByYear} — ২০২৫` },
-        { href: "/activities?year=2024", label: `${labels.navActivitiesByYear} — ২০২৪` },
-        { href: "/honors", label: labels.navHonors },
-        { href: "/press", label: labels.navPress },
-        { href: "/posts", label: labels.navPosts },
-        { href: "/vlogs", label: labels.navVlogs },
-        { href: "/events", label: labels.navEvents },
-      ],
-    },
-    {
-      key: "notices",
-      href: "/notices",
-      label: labels.navNoticesForms,
-      highlight: recruitmentOpen,
-      children: [
-        { href: "/notices", label: labels.navNotices },
-        { href: "/forms", label: labels.navForms },
-        {
-          href: "/join",
-          label: labels.navJoin,
-          badge: recruitmentOpen ? "OPEN" : undefined,
-        },
-      ],
-    },
-    { key: "contact", href: "/contact", label: labels.navContact },
-  ];
+  const navGroups: NavGroup[] = (navItems.length > 0 ? navItems : DEFAULT_NAV_ITEMS)
+    .filter((g) => g.isVisible)
+    .map((g) => {
+      const visibleChildren = g.children
+        ?.filter((sub) => sub.isVisible)
+        .map((sub) => ({
+          href: sub.href,
+          label: lang === "bn" ? sub.labelBn : sub.labelEn,
+          badge:
+            sub.href === "/join"
+              ? recruitmentOpen
+                ? sub.badge || "OPEN"
+                : undefined
+              : sub.badge,
+        }));
+
+      return {
+        key: g.key,
+        href: g.href,
+        label: lang === "bn" ? g.labelBn : g.labelEn,
+        highlight: g.highlight && (g.key !== "notices" || recruitmentOpen),
+        children:
+          visibleChildren && visibleChildren.length > 0
+            ? visibleChildren
+            : undefined,
+      };
+    });
 
   const isGroupActive = (group: NavGroup) => {
     if (group.href === "/") return pathname === "/";

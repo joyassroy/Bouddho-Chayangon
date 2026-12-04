@@ -8,8 +8,11 @@ import {
   ClipboardList,
   Users,
   Settings,
+  Navigation,
 } from "lucide-react";
 import type { Lang } from "@/lib/i18n";
+import type { NavGroupConfig } from "@/lib/nav-config";
+import { AdminNavbarPanel } from "./AdminNavbarPanel";
 import {
   AdminPostsPanel,
   type AdminPostItem,
@@ -36,6 +39,7 @@ import {
 type TabKey =
   | "overview"
   | "posts"
+  | "navbar"
   | "recruitment"
   | "applications"
   | "members"
@@ -51,6 +55,7 @@ interface AdminDashboardClientProps {
   members: AdminMemberItem[];
   events: AdminEventItem[];
   settings: SiteSettingsData;
+  navItems: NavGroupConfig[];
 }
 
 export function AdminDashboardClient({
@@ -63,6 +68,7 @@ export function AdminDashboardClient({
   members,
   events,
   settings,
+  navItems,
 }: AdminDashboardClientProps) {
   const [tab, setTab] = useState<TabKey>("overview");
 
@@ -78,6 +84,11 @@ export function AdminDashboardClient({
       key: "posts",
       label: lang === "bn" ? "পোস্ট ও ভ্লগ স্টুডিও" : "Posts & Vlogs",
       icon: <FileText className="w-4 h-4" />,
+    },
+    {
+      key: "navbar",
+      label: lang === "bn" ? "নেভিগেশন বার" : "Navigation",
+      icon: <Navigation className="w-4 h-4" />,
     },
     {
       key: "recruitment",
@@ -208,6 +219,10 @@ export function AdminDashboardClient({
           initialPosts={posts}
           categories={categories}
         />
+      )}
+
+      {tab === "navbar" && (
+        <AdminNavbarPanel lang={lang} initialNav={navItems} />
       )}
 
       {tab === "recruitment" && campaign && (

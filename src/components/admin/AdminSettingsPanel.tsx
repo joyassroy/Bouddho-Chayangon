@@ -1,16 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { Save, Plus, Trash2, Calendar, KeyRound } from "lucide-react";
+import { useRef, useState } from "react";
+import { Save, Plus, Trash2, Calendar, KeyRound, Pencil, X, Images } from "lucide-react";
 import { formatDateBn } from "@/lib/utils";
+import { DEFAULT_HERO_IMAGES, parseImageList } from "@/lib/nav-config";
 import type { Lang } from "@/lib/i18n";
+import { MultiImageUploader } from "./MultiImageUploader";
 
 export interface AdminEventItem {
   id: string;
   titleBn: string;
   titleEn: string;
+  descriptionBn?: string;
+  descriptionEn?: string;
   locationBn: string;
+  locationEn?: string;
   eventDate: string;
+  bannerImage?: string | null;
+  imagesJson?: string | null;
   categoryLabel: string;
   registrationOpen: boolean;
   _count: { registrations: number };
@@ -38,6 +45,7 @@ export interface SiteSettingsData {
   statsEvents: number;
   statsScholarships: number;
   statsWelfare: number;
+  heroImagesJson?: string | null;
 }
 
 export function AdminSettingsPanel({
@@ -50,6 +58,10 @@ export function AdminSettingsPanel({
   initialEvents: AdminEventItem[];
 }) {
   const [settings, setSettings] = useState(initialSettings);
+  const [heroImages, setHeroImages] = useState<string[]>(() => {
+    const parsed = parseImageList(null, initialSettings.heroImagesJson);
+    return parsed.length > 0 ? parsed : DEFAULT_HERO_IMAGES;
+  });
   const [events, setEvents] = useState(initialEvents);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState("");
@@ -60,6 +72,14 @@ export function AdminSettingsPanel({
   const [evDate, setEvDate] = useState("");
   const [evDescBn, setEvDescBn] = useState("");
   const [evCat, setEvCat] = useState("ধর্মীয় ও সাংস্কৃতিক");
+  const [evImages, setEvImages] = useState<string[]>(["/images/hero-stupa.jpg"]);
+
+  // Edit Existing Event Modal
+  const evDialogRef = useRef<HTMLDialogElement>(null);
+  const [editingEv, setEditingEv] = useState<
+    (AdminEventItem & { editImages: string[] }) | null
+  >(null);
+  const [savingEvEdit, setSavingEvEdit] = useState(false);
 
   // Password Change state
   const [currentPassword, setCurrentPassword] = useState("");
@@ -104,7 +124,12 @@ export function AdminSettingsPanel({
       const res = await fetch("/api/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
+        body: JSON.stringify({
+          ...settings,
+          heroImagesJson: JSON.stringify(
+            heroImages.length > 0 ? heroImages : DEFAULT_HERO_IMAGES
+          ),
+        }),
       });
       if (res.ok) {
         setSettingsMsg(
@@ -129,6 +154,8 @@ export function AdminSettingsPanel({
         eventDate: evDate,
         descriptionBn: evDescBn,
         categoryLabel: evCat,
+        bannerImage: evImages[0] || "/images/hero-stupa.jpg",
+        images: evImages.length > 0 ? evImages : ["/images/hero-stupa.jpg"],
       }),
     });
     if (res.ok) {
@@ -140,6 +167,52 @@ export function AdminSettingsPanel({
       setEvTitleBn("");
       setEvDescBn("");
       setEvDate("");
+      setEvImages(["/images/hero-stupa.jpg"]);
+    }
+  };
+
+  const openEvEdit = (ev: AdminEventItem) => {
+    setEditingEv({
+      ...ev,
+      editImages: parseImageList(ev.bannerImage, ev.imagesJson, "/images/hero-stupa.jpg"),
+    });
+    evDialogRef.current?.showModal();
+  };
+
+  const saveEvEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingEv || savingEvEdit) return;
+    setSavingEvEdit(true);
+    try {
+      const cleanImgs =
+        editingEv.editImages.length > 0
+          ? editingEv.editImages
+          : ["/images/hero-stupa.jpg"];
+      const res = await fetch("/api/events", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingEv.id,
+          titleBn: editingEv.titleBn,
+          titleEn: editingEv.titleEn,
+          locationBn: editingEv.locationBn,
+          descriptionBn: editingEv.descriptionBn,
+          categoryLabel: editingEv.categoryLabel,
+          eventDate: editingEv.eventDate,
+          registrationOpen: editingEv.registrationOpen,
+          bannerImage: cleanImgs[0],
+          images: cleanImgs,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.event) {
+        setEvents((prev) =>
+          prev.map((ev) => (ev.id === editingEv.id ? data.event : ev))
+        );
+        evDialogRef.current?.close();
+      }
+    } finally {
+      setSavingEvEdit(false);
     }
   };
 
@@ -324,6 +397,19 @@ export function AdminSettingsPanel({
           </div>
         </div>
 
+        <div className="pt-2 border-t border-[var(--border)]">
+          <MultiImageUploader
+            lang={lang}
+            images={heroImages}
+            onChange={setHeroImages}
+            label={
+              lang === "bn"
+                ? "হোমপেজ হিরো স্লাইডার ছবিসমূহ (একাধিক ছবি অটো-স্লাইড হবে)"
+                : "Home Hero Auto-Sliding Showcase Images"
+            }
+          />
+        </div>
+
         {settingsMsg && (
           <div className="text-xs font-semibold text-[var(--emerald)]">
             {settingsMsg}
@@ -390,6 +476,16 @@ export function AdminSettingsPanel({
             placeholder="সংক্ষিপ্ত বিবরণ"
             className="bc-input"
           />
+          <MultiImageUploader
+            lang={lang}
+            images={evImages}
+            onChange={setEvImages}
+            label={
+              lang === "bn"
+                ? "অনুষ্ঠানের ছবিসমূহ (একাধিক)"
+                : "Event Banner Gallery"
+            }
+          />
           <button
             type="submit"
             className="w-full py-2.5 rounded-full text-sm font-semibold bg-[var(--maroon)] text-white cursor-pointer"
@@ -417,16 +513,157 @@ export function AdminSettingsPanel({
                   reg
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => deleteEvent(ev.id)}
-                className="p-1.5 rounded-lg hover:text-[var(--danger)] cursor-pointer shrink-0"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openEvEdit(ev)}
+                  className="inline-flex items-center gap-1 p-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--saffron)] cursor-pointer"
+                  title={lang === "bn" ? "অনুষ্ঠান ও ছবি এডিট" : "Edit Event"}
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <Images className="w-3.5 h-3.5 text-[var(--saffron)]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteEvent(ev.id)}
+                  className="p-1.5 rounded-lg hover:text-[var(--danger)] cursor-pointer shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
+
+        {/* Edit Event Modal */}
+        <dialog
+          ref={evDialogRef}
+          aria-labelledby="edit-ev-title"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            if (
+              e.clientX < r.left ||
+              e.clientX > r.right ||
+              e.clientY < r.top ||
+              e.clientY > r.bottom
+            ) {
+              evDialogRef.current?.close();
+            }
+          }}
+        >
+          {editingEv && (
+            <form onSubmit={saveEvEdit} className="flex flex-col max-h-[90dvh]">
+              <div className="p-4 sm:p-6 border-b border-[var(--border)] flex items-center justify-between gap-3 bg-[var(--surface)]">
+                <h1 id="edit-ev-title" className="font-display text-lg font-bold truncate">
+                  {lang === "bn" ? "অনুষ্ঠান ও ছবি সম্পাদনা" : "Edit Event & Gallery"}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => evDialogRef.current?.close()}
+                  className="p-2 rounded-full hover:bg-[var(--surface-muted)] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {lang === "bn" ? "শিরোনাম (বাংলা)" : "Title (BN)"}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingEv.titleBn}
+                    onChange={(e) =>
+                      setEditingEv((p) => (p ? { ...p, titleBn: e.target.value } : null))
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      {lang === "bn" ? "স্থান" : "Location"}
+                    </label>
+                    <input
+                      type="text"
+                      value={editingEv.locationBn}
+                      onChange={(e) =>
+                        setEditingEv((p) => (p ? { ...p, locationBn: e.target.value } : null))
+                      }
+                      className="bc-input text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      {lang === "bn" ? "বিভাগ" : "Category"}
+                    </label>
+                    <input
+                      type="text"
+                      value={editingEv.categoryLabel}
+                      onChange={(e) =>
+                        setEditingEv((p) =>
+                          p ? { ...p, categoryLabel: e.target.value } : null
+                        )
+                      }
+                      className="bc-input text-sm"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {lang === "bn" ? "বিবরণ" : "Description"}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={editingEv.descriptionBn || ""}
+                    onChange={(e) =>
+                      setEditingEv((p) =>
+                        p ? { ...p, descriptionBn: e.target.value } : null
+                      )
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <MultiImageUploader
+                  lang={lang}
+                  images={editingEv.editImages}
+                  onChange={(next) =>
+                    setEditingEv((p) => (p ? { ...p, editImages: next } : null))
+                  }
+                  label={
+                    lang === "bn"
+                      ? "অনুষ্ঠানের একাধিক ছবি (অটো-স্লাইডিং)"
+                      : "Event Auto-Sliding Photos"
+                  }
+                />
+              </div>
+              <div className="p-4 sm:px-6 border-t border-[var(--border)] bg-[var(--surface)] flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => evDialogRef.current?.close()}
+                  className="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border)] cursor-pointer"
+                >
+                  {lang === "bn" ? "বাতিল" : "Cancel"}
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEvEdit}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {savingEvEdit
+                    ? lang === "bn"
+                      ? "সংরক্ষণ হচ্ছে..."
+                      : "Saving..."
+                    : lang === "bn"
+                      ? "সংরক্ষণ করুন"
+                      : "Save Event"}
+                </button>
+              </div>
+            </form>
+          )}
+        </dialog>
 
         {/* Change Admin Password */}
         <form

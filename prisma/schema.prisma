@@ -66,6 +66,7 @@ model Post {
   contentEn   String
   type        String     @default("POST") // POST | VLOG | PHOTO_STORY | NOTICE
   coverImage  String?
+  imagesJson  String?
   videoUrl    String?
   embedType   String     @default("NONE") // NONE | YOUTUBE | FACEBOOK | DIRECT_VIDEO
   seriesName  String?
@@ -132,6 +133,7 @@ model Event {
   locationEn       String
   eventDate        DateTime
   bannerImage      String?
+  imagesJson       String?
   categoryLabel    String              @default("ধর্মীয় ও সাংস্কৃতিক")
   registrationOpen Boolean             @default(true)
   createdAt        DateTime            @default(now())
@@ -232,4 +234,6 @@ model SiteSettings {
   statsEvents       Int     @default(85)
   statsScholarships Int     @default(140)
   statsWelfare      Int     @default(60)
+  navJson           String?
+  heroImagesJson    String?
 }

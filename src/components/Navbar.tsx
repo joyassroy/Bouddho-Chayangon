@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, isAdminRole } from "@/lib/auth";
 import { getServerLang, t } from "@/lib/i18n";
+import { parseNavConfig } from "@/lib/nav-config";
 import { NavbarClient } from "./NavbarClient";
 
 export async function Navbar() {
@@ -15,6 +16,7 @@ export async function Navbar() {
   ]);
 
   const labels = t(lang);
+  const navItems = parseNavConfig(settings?.navJson);
 
   return (
     <NavbarClient
@@ -35,6 +37,7 @@ export async function Navbar() {
           : settings?.noticeTickerEn || ""
       }
       recruitmentOpen={Boolean(campaign?.isOpen)}
+      navItems={navItems}
       user={
         user
           ? {

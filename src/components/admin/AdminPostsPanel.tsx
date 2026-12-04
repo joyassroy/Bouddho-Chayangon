@@ -1,19 +1,41 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Pin, Trash2, Upload, Eye, EyeOff, Share } from "lucide-react";
-import { compressImageToKB } from "@/lib/image-compress";
+import { useRef, useState } from "react";
+import {
+  Eye,
+  EyeOff,
+  Images,
+  Pencil,
+  Pin,
+  Plus,
+  Save,
+  Share,
+  Trash2,
+  X,
+} from "lucide-react";
 import { formatDateBn } from "@/lib/utils";
+import { parseImageList } from "@/lib/nav-config";
 import type { Lang } from "@/lib/i18n";
+import { MultiImageUploader } from "./MultiImageUploader";
 
 export interface AdminPostItem {
   id: string;
   slug: string;
   titleBn: string;
   titleEn: string;
+  excerptBn?: string;
+  excerptEn?: string;
+  contentBn?: string;
+  contentEn?: string;
   type: string;
   status: string;
   isPinned: boolean;
+  coverImage?: string | null;
+  imagesJson?: string | null;
+  videoUrl?: string | null;
+  fbSourceUrl?: string | null;
+  seriesName?: string | null;
+  duration?: string | null;
   authorName?: string | null;
   viewCount: number;
   publishedAt: string;
@@ -47,24 +69,17 @@ export function AdminPostsPanel({
   const [seriesName, setSeriesName] = useState("");
   const [duration, setDuration] = useState("");
   const [authorName, setAuthorName] = useState("");
-  const [coverImage, setCoverImage] = useState("/images/hero-stupa.jpg");
+  const [images, setImages] = useState<string[]>(["/images/hero-stupa.jpg"]);
   const [isPinned, setIsPinned] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
 
-  const handleCoverUpload = async (file: File | undefined) => {
-    if (!file) return;
-    const targetFile = file.type.startsWith("image/")
-      ? (await compressImageToKB(file, { targetMaxKB: 220, maxDimension: 1600 })).file
-      : file;
-    const fd = new FormData();
-    fd.append("file", targetFile);
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    if (res.ok) {
-      const data = await res.json();
-      setCoverImage(data.url);
-    }
-  };
+  // Edit Existing Post Modal
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [editing, setEditing] = useState<
+    (AdminPostItem & { editImages: string[] }) | null
+  >(null);
+  const [editSaving, setEditSaving] = useState(false);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,6 +87,8 @@ export function AdminPostsPanel({
     setSaving(true);
     setMsg("");
     try {
+      const cleanImages =
+        images.length > 0 ? images : ["/images/hero-stupa.jpg"];
       const res = await fetch("/api/posts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -87,7 +104,8 @@ export function AdminPostsPanel({
           seriesName: seriesName || null,
           duration: duration || null,
           authorName: authorName || null,
-          coverImage,
+          coverImage: cleanImages[0],
+          images: cleanImages,
           isPinned,
         }),
       });
@@ -109,6 +127,7 @@ export function AdminPostsPanel({
         setSeriesName("");
         setDuration("");
         setAuthorName("");
+        setImages(["/images/hero-stupa.jpg"]);
         setIsPinned(false);
         setMsg(
           lang === "bn"
@@ -143,6 +162,59 @@ export function AdminPostsPanel({
     const res = await fetch(`/api/posts/${id}`, { method: "DELETE" });
     if (res.ok) {
       setPosts((prev) => prev.filter((p) => p.id !== id));
+    }
+  };
+
+  const openEditModal = (p: AdminPostItem) => {
+    setEditing({
+      ...p,
+      editImages: parseImageList(p.coverImage, p.imagesJson),
+    });
+    dialogRef.current?.showModal();
+  };
+
+  const saveEditModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing || editSaving) return;
+    setEditSaving(true);
+    try {
+      const cleanImages =
+        editing.editImages.length > 0
+          ? editing.editImages
+          : ["/images/hero-stupa.jpg"];
+      const res = await fetch(`/api/posts/${editing.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titleBn: editing.titleBn,
+          titleEn: editing.titleEn || editing.titleBn,
+          contentBn: editing.contentBn || "",
+          contentEn: editing.contentEn || editing.contentBn || "",
+          type: editing.type,
+          categoryId: editing.category.id,
+          authorName: editing.authorName || null,
+          fbSourceUrl: editing.fbSourceUrl || null,
+          videoUrl: editing.videoUrl || null,
+          seriesName: editing.seriesName || null,
+          duration: editing.duration || null,
+          coverImage: cleanImages[0],
+          images: cleanImages,
+          isPinned: editing.isPinned,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.post) {
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === editing.id
+              ? { ...p, ...data.post, publishedAt: p.publishedAt }
+              : p
+          )
+        );
+        dialogRef.current?.close();
+      }
+    } finally {
+      setEditSaving(false);
     }
   };
 
@@ -314,28 +386,28 @@ export function AdminPostsPanel({
         )}
 
         <div>
-          <span className="block text-xs font-semibold mb-1">
-            {lang === "bn" ? "কভার ছবি" : "Cover Image"}
-          </span>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={coverImage}
-              onChange={(e) => setCoverImage(e.target.value)}
-              className="bc-input flex-1"
-            />
-            <label className="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] text-xs font-semibold cursor-pointer shrink-0">
-              <Upload className="w-3.5 h-3.5" />
-              Upload
-              <input
-                type="file"
-                accept="image/*"
-                className="visually-hidden"
-                onChange={(e) => handleCoverUpload(e.target.files?.[0])}
-              />
-            </label>
-          </div>
+          <label htmlFor="post-content-en" className="block text-xs font-semibold mb-1">
+            {lang === "bn" ? "বিস্তারিত বিবরণ (English - ঐচ্ছিক)" : "Content (English)"}
+          </label>
+          <textarea
+            id="post-content-en"
+            rows={2}
+            value={contentEn}
+            onChange={(e) => setContentEn(e.target.value)}
+            className="bc-input"
+          />
         </div>
+
+        <MultiImageUploader
+          lang={lang}
+          images={images}
+          onChange={setImages}
+          label={
+            lang === "bn"
+              ? "ছবি সমূহ (একাধিক ছবি যোগ করলে স্লাইড শো হবে)"
+              : "Gallery Images (Multiple images auto-slide on site)"
+          }
+        />
 
         <label className="flex items-center gap-2 text-sm cursor-pointer">
           <input
@@ -407,6 +479,15 @@ export function AdminPostsPanel({
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
+                  onClick={() => openEditModal(p)}
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--saffron)] text-xs font-semibold cursor-pointer"
+                  title={lang === "bn" ? "এডিট ও একাধিক ছবি" : "Edit & Images"}
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <Images className="w-3.5 h-3.5 text-[var(--saffron)]" />
+                </button>
+                <button
+                  type="button"
                   onClick={() =>
                     togglePostField(p.id, { isPinned: !p.isPinned })
                   }
@@ -448,6 +529,192 @@ export function AdminPostsPanel({
           ))}
         </div>
       </div>
+
+      {/* Edit Post + Multi-Image Modal */}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="edit-post-title"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom
+          ) {
+            dialogRef.current?.close();
+          }
+        }}
+      >
+        {editing && (
+          <form onSubmit={saveEditModal} className="flex flex-col max-h-[90dvh]">
+            <div className="p-4 sm:p-6 border-b border-[var(--border)] flex items-center justify-between gap-3 bg-[var(--surface)]">
+              <h1 id="edit-post-title" className="font-display text-lg font-bold truncate">
+                {lang === "bn" ? "পোস্ট ও ছবি সম্পাদনা" : "Edit Post & Gallery"}
+              </h1>
+              <button
+                type="button"
+                onClick={() => dialogRef.current?.close()}
+                aria-label="Close modal"
+                className="p-2 rounded-full hover:bg-[var(--surface-muted)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {lang === "bn" ? "শিরোনাম (বাংলা) *" : "Title (BN) *"}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editing.titleBn}
+                    onChange={(e) =>
+                      setEditing((p) => (p ? { ...p, titleBn: e.target.value } : null))
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {lang === "bn" ? "শিরোনাম (English)" : "Title (EN)"}
+                  </label>
+                  <input
+                    type="text"
+                    value={editing.titleEn}
+                    onChange={(e) =>
+                      setEditing((p) => (p ? { ...p, titleEn: e.target.value } : null))
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {lang === "bn" ? "ধরন" : "Type"}
+                  </label>
+                  <select
+                    value={editing.type}
+                    onChange={(e) =>
+                      setEditing((p) => (p ? { ...p, type: e.target.value } : null))
+                    }
+                    className="bc-input text-sm"
+                  >
+                    <option value="POST">POST</option>
+                    <option value="VLOG">VLOG</option>
+                    <option value="NOTICE">NOTICE</option>
+                    <option value="PHOTO_STORY">PHOTO_STORY</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {lang === "bn" ? "বিভাগ" : "Category"}
+                  </label>
+                  <select
+                    value={editing.category.id}
+                    onChange={(e) => {
+                      const cat = categories.find((c) => c.id === e.target.value);
+                      if (cat) {
+                        setEditing((p) => (p ? { ...p, category: cat } : null));
+                      }
+                    }}
+                    className="bc-input text-sm"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {lang === "bn" ? c.nameBn : c.nameEn}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {lang === "bn" ? "লেখক" : "Author"}
+                  </label>
+                  <input
+                    type="text"
+                    value={editing.authorName || ""}
+                    onChange={(e) =>
+                      setEditing((p) => (p ? { ...p, authorName: e.target.value } : null))
+                    }
+                    className="bc-input text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {lang === "bn" ? "বিস্তারিত (বাংলা)" : "Content (BN)"}
+                </label>
+                <textarea
+                  rows={4}
+                  value={editing.contentBn || ""}
+                  onChange={(e) =>
+                    setEditing((p) => (p ? { ...p, contentBn: e.target.value } : null))
+                  }
+                  className="bc-input text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {lang === "bn" ? "বিস্তারিত (English)" : "Content (EN)"}
+                </label>
+                <textarea
+                  rows={3}
+                  value={editing.contentEn || ""}
+                  onChange={(e) =>
+                    setEditing((p) => (p ? { ...p, contentEn: e.target.value } : null))
+                  }
+                  className="bc-input text-sm"
+                />
+              </div>
+
+              <MultiImageUploader
+                lang={lang}
+                images={editing.editImages}
+                onChange={(next) =>
+                  setEditing((p) => (p ? { ...p, editImages: next } : null))
+                }
+                label={
+                  lang === "bn"
+                    ? "একাধিক ছবি (অটো-স্লাইডিং গ্যালারি)"
+                    : "Post Gallery Images (Auto-sliding)"
+                }
+              />
+            </div>
+
+            <div className="p-4 sm:px-6 border-t border-[var(--border)] bg-[var(--surface)] flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => dialogRef.current?.close()}
+                className="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border)] cursor-pointer"
+              >
+                {lang === "bn" ? "বাতিল" : "Cancel"}
+              </button>
+              <button
+                type="submit"
+                disabled={editSaving}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {editSaving
+                  ? lang === "bn"
+                    ? "সংরক্ষণ হচ্ছে..."
+                    : "Saving..."
+                  : lang === "bn"
+                    ? "আপডেট সংরক্ষণ করুন"
+                    : "Save Post"}
+              </button>
+            </div>
+          </form>
+        )}
+      </dialog>
     </div>
   );
 }

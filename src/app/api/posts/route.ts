@@ -78,6 +78,18 @@ export async function POST(req: Request) {
     const baseSlug = slugify(titleEn || titleBn);
     const uniqueSlug = `${baseSlug}-${Date.now().toString(36)}`;
 
+    const incomingImages = Array.isArray(body.images)
+      ? body.images
+          .map((u: unknown) => String(u || "").trim())
+          .filter(Boolean)
+      : [];
+    const primaryCover =
+      incomingImages[0] ||
+      (body.coverImage ? String(body.coverImage).trim() : "") ||
+      "/images/hero-stupa.jpg";
+    const normalizedImages =
+      incomingImages.length > 0 ? incomingImages : [primaryCover];
+
     const post = await prisma.post.create({
       data: {
         slug: uniqueSlug,
@@ -88,7 +100,8 @@ export async function POST(req: Request) {
         contentBn,
         contentEn,
         type,
-        coverImage: body.coverImage ? String(body.coverImage) : "/images/hero-stupa.jpg",
+        coverImage: primaryCover,
+        imagesJson: JSON.stringify(normalizedImages),
         videoUrl,
         embedType,
         seriesName: body.seriesName ? String(body.seriesName).trim() : null,

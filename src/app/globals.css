@@ -265,3 +265,31 @@ dialog::backdrop {
     border: 1px solid CanvasText;
   }
 }
+
+/* Native Scroll-Snap Carousel Track per Modern Web Guidance */
+.bc-carousel-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: manipulation;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.bc-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bc-carousel-track {
+    scroll-behavior: smooth;
+  }
+}
+
+.bc-carousel-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}

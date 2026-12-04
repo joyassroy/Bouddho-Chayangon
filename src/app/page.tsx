@@ -15,6 +15,8 @@ import {
 import { prisma } from "@/lib/prisma";
 import { getServerLang, t } from "@/lib/i18n";
 import { formatDateBn } from "@/lib/utils";
+import { DEFAULT_HERO_IMAGES, parseImageList } from "@/lib/nav-config";
+import { AutoImageSlider } from "@/components/AutoImageSlider";
 import { PostCard } from "@/components/PostCard";
 import { SacredDivider } from "@/components/BrandMark";
 
@@ -52,6 +54,15 @@ async function HomeContent() {
 
   const featuredVlog = posts.find((p) => p.type === "VLOG");
   const nextEvent = events[0];
+  const parsedHero = parseImageList(null, settings?.heroImagesJson);
+  const heroSlides = parsedHero.length > 0 ? parsedHero : DEFAULT_HERO_IMAGES;
+  const featuredVlogImages = featuredVlog
+    ? parseImageList(
+        featuredVlog.coverImage,
+        featuredVlog.imagesJson,
+        "/images/cultural-lanterns.jpg"
+      )
+    : [];
 
   return (
     <div className="space-y-16 pb-12">
@@ -112,18 +123,24 @@ async function HomeContent() {
               </div>
             </div>
 
-            {/* Hero Artwork + Next Event Card */}
+            {/* Hero Auto-Sliding Showcase + Next Event Card */}
             <div className="lg:col-span-5">
-              <div className="relative rounded-3xl overflow-hidden border border-[var(--border)] bg-[var(--surface)] shadow-xl">
-                <div className="aspect-[4/3] relative">
-                  <img
-                    src="/images/hero-stupa.jpg"
-                    alt="Bouddho Chayangon Sacred Stupa & Lotus"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+              <div className="relative rounded-3xl overflow-hidden border border-[var(--border)] bg-[var(--surface)] shadow-xl group">
+                <AutoImageSlider
+                  images={heroSlides}
+                  alt="Bouddho Chayangon Showcase Gallery"
+                  aspectClass="aspect-[4/3]"
+                  intervalMs={4200}
+                  lang={lang}
+                  showCounterBadge={false}
+                >
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent z-10" />
                   {nextEvent && (
-                    <div className="absolute bottom-4 left-4 right-4 text-white space-y-1.5">
+                    <div
+                      className={`absolute left-4 right-4 z-20 text-white space-y-1.5 ${
+                        heroSlides.length > 1 ? "bottom-10" : "bottom-4"
+                      }`}
+                    >
                       <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--saffron)] text-[var(--saffron-text)]">
                         {lang === "bn" ? "আসন্ন কর্মসূচি" : "Next Event"} •{" "}
                         {formatDateBn(nextEvent.eventDate, lang)}
@@ -147,7 +164,7 @@ async function HomeContent() {
                       </div>
                     </div>
                   )}
-                </div>
+                </AutoImageSlider>
               </div>
             </div>
           </div>
@@ -190,21 +207,25 @@ async function HomeContent() {
         {/* Highlighted Featured Vlog Strip */}
         {featuredVlog && (
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12">
-            <div className="lg:col-span-6 relative aspect-video lg:aspect-auto min-h-64 bg-black">
-              <img
-                src={featuredVlog.coverImage || "/images/cultural-lanterns.jpg"}
+            <div className="lg:col-span-6 relative bg-black group">
+              <AutoImageSlider
+                images={featuredVlogImages}
                 alt={lang === "bn" ? featuredVlog.titleBn : featuredVlog.titleEn}
-                className="w-full h-full object-cover opacity-90"
-              />
-              <Link
+                aspectClass="aspect-video lg:h-full lg:min-h-64"
                 href={`/posts/${featuredVlog.slug}`}
-                className="absolute inset-0 flex items-center justify-center group"
-                aria-label="Play featured vlog"
+                lang={lang}
+                intervalMs={4000}
               >
-                <span className="w-16 h-16 rounded-full bg-[var(--saffron)] text-[var(--saffron-text)] flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform">
-                  <PlayCircle className="w-8 h-8" />
-                </span>
-              </Link>
+                <Link
+                  href={`/posts/${featuredVlog.slug}`}
+                  className="pointer-events-auto absolute inset-0 z-10 flex items-center justify-center group"
+                  aria-label="Play featured vlog"
+                >
+                  <span className="w-16 h-16 rounded-full bg-[var(--saffron)] text-[var(--saffron-text)] flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform">
+                    <PlayCircle className="w-8 h-8" />
+                  </span>
+                </Link>
+              </AutoImageSlider>
             </div>
             <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-center space-y-4">
               <div className="flex items-center gap-2">

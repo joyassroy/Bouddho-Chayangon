@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { getServerLang, t } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
 import { formatDateBn } from "@/lib/utils";
+import { parseImageList } from "@/lib/nav-config";
+import { AutoImageSlider } from "@/components/AutoImageSlider";
 import { EventRegisterModal } from "@/components/EventRegisterModal";
 
 async function EventsContent() {
@@ -35,21 +37,28 @@ async function EventsContent() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {events.map((ev) => (
-          <article
-            key={ev.id}
-            className="bc-card rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col shadow-sm"
-          >
-            <div className="relative aspect-[16/10] bg-[var(--surface-muted)]">
-              <img
-                src={ev.bannerImage || "/images/hero-stupa.jpg"}
+        {events.map((ev) => {
+          const evImages = parseImageList(
+            ev.bannerImage,
+            ev.imagesJson,
+            "/images/hero-stupa.jpg"
+          );
+          return (
+            <article
+              key={ev.id}
+              className="bc-card group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col shadow-sm"
+            >
+              <AutoImageSlider
+                images={evImages}
                 alt={lang === "bn" ? ev.titleBn : ev.titleEn}
-                className="w-full h-full object-cover"
-              />
-              <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white">
-                {ev.categoryLabel}
-              </span>
-            </div>
+                aspectClass="aspect-[16/10]"
+                lang={lang}
+                intervalMs={4000}
+              >
+                <span className="pointer-events-none absolute top-3 left-3 z-20 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white shadow-sm">
+                  {ev.categoryLabel}
+                </span>
+              </AutoImageSlider>
 
             <div className="p-6 flex-1 flex flex-col space-y-4">
               <div className="space-y-1.5 text-xs text-[var(--text-muted)]">
@@ -93,9 +102,10 @@ async function EventsContent() {
                   </span>
                 )}
               </div>
-            </div>
-          </article>
-        ))}
+              </div>
+            </article>
+          );
+        })}
       </div>
     </div>
   );
