@@ -7,7 +7,6 @@ import {
   Menu,
   X,
   ShieldCheck,
-  UserCheck,
   LogOut,
   Bell,
   ChevronDown,
@@ -300,25 +299,16 @@ export function NavbarClient({
               <LangToggle lang={lang} />
               <ThemeToggle />
 
-              <div className="hidden md:flex items-center gap-1.5 pl-1.5 border-l border-[var(--border)]">
-                {user ? (
+              <div className="hidden md:flex items-center gap-1.5">
+                {user?.isAdmin && (
                   <>
                     <Link
-                      href="/dashboard"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--surface-muted)] hover:border-[var(--saffron)] transition-colors whitespace-nowrap"
+                      href="/admin"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white hover:opacity-90 transition-opacity whitespace-nowrap"
                     >
-                      <UserCheck className="w-3.5 h-3.5 text-[var(--emerald)] shrink-0" />
-                      <span className="max-w-20 truncate">{user.name}</span>
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                      {labels.navAdmin}
                     </Link>
-                    {user.isAdmin && (
-                      <Link
-                        href="/admin"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white hover:opacity-90 transition-opacity whitespace-nowrap"
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                        {labels.navAdmin}
-                      </Link>
-                    )}
                     <button
                       type="button"
                       onClick={handleLogout}
@@ -328,21 +318,6 @@ export function NavbarClient({
                     >
                       <LogOut className="w-3.5 h-3.5" />
                     </button>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      href="/login"
-                      className="px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface-muted)] transition-colors whitespace-nowrap"
-                    >
-                      {labels.login}
-                    </Link>
-                    <Link
-                      href="/register"
-                      className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] hover:opacity-95 transition-opacity whitespace-nowrap shadow-sm"
-                    >
-                      {labels.register}
-                    </Link>
                   </>
                 )}
               </div>
@@ -438,52 +413,24 @@ export function NavbarClient({
               );
             })}
 
-            <div className="pt-3 border-t border-[var(--border)] flex flex-wrap gap-2">
-              {user ? (
-                <>
-                  <Link
-                    href="/dashboard"
-                    onClick={() => setMobileOpen(false)}
-                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--surface-muted)]"
-                  >
-                    {labels.navDashboard}
-                  </Link>
-                  {user.isAdmin && (
-                    <Link
-                      href="/admin"
-                      onClick={() => setMobileOpen(false)}
-                      className="px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--maroon)] text-white"
-                    >
-                      {labels.navAdmin}
-                    </Link>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--border)] text-[var(--danger)] cursor-pointer"
-                  >
-                    {labels.logout}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileOpen(false)}
-                    className="px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--border)]"
-                  >
-                    {labels.login}
-                  </Link>
-                  <Link
-                    href="/register"
-                    onClick={() => setMobileOpen(false)}
-                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--saffron)] text-[var(--saffron-text)]"
-                  >
-                    {labels.register}
-                  </Link>
-                </>
-              )}
-            </div>
+            {user?.isAdmin && (
+              <div className="pt-3 border-t border-[var(--border)] flex flex-wrap gap-2">
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileOpen(false)}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--maroon)] text-white"
+                >
+                  {labels.navAdmin}
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--border)] text-[var(--danger)] cursor-pointer"
+                >
+                  {labels.logout}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </header>

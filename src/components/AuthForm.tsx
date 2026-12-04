@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import type { Lang } from "@/lib/i18n";
@@ -68,20 +67,16 @@ export function AuthForm({ mode, lang, redirectTo }: AuthFormProps) {
           <h1 className="font-display text-2xl sm:text-3xl font-bold">
             {mode === "login"
               ? lang === "bn"
-                ? "সদস্য লগইন"
-                : "Member Sign In"
+                ? "অ্যাডমিন পোর্টাল লগইন"
+                : "Admin Portal Sign In"
               : lang === "bn"
-                ? "নতুন অ্যাকাউন্ট নিবন্ধন"
-                : "Create Member Account"}
+                ? "সদস্য আবেদন"
+                : "Membership"}
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-muted)]">
-            {mode === "login"
-              ? lang === "bn"
-                ? "বৌদ্ধ ছায়াঙ্গনের সদস্য পোর্টাল ও অ্যাডমিন ড্যাশবোর্ডে প্রবেশ করুন"
-                : "Access your Bouddho Chayangon member portal & dashboard"
-              : lang === "bn"
-                ? "মন্তব্য, ভ্লগ সংরক্ষণ ও ডিজিটাল সদস্য আইডির জন্য নিবন্ধন করুন"
-                : "Register to bookmark vlogs, comment, and access your Member ID"}
+            {lang === "bn"
+              ? "শুধুমাত্র অনুমোদিত অ্যাডমিন ও মডারেটরদের জন্য"
+              : "Authorized administrators & moderators only"}
           </p>
         </div>
 
@@ -245,24 +240,6 @@ export function AuthForm({ mode, lang, redirectTo }: AuthFormProps) {
             )}
           </button>
         </form>
-
-        <div className="text-center text-xs text-[var(--text-muted)]">
-          {mode === "login" ? (
-            <>
-              {lang === "bn" ? "নতুন সদস্য হতে চান?" : "Don't have an account?"}{" "}
-              <Link href="/register" className="font-semibold text-[var(--saffron)] hover:underline">
-                {lang === "bn" ? "নিবন্ধন করুন" : "Sign Up"}
-              </Link>
-            </>
-          ) : (
-            <>
-              {lang === "bn" ? "ইতিমধ্যে অ্যাকাউন্ট আছে?" : "Already have an account?"}{" "}
-              <Link href="/login" className="font-semibold text-[var(--saffron)] hover:underline">
-                {lang === "bn" ? "লগইন করুন" : "Sign In"}
-              </Link>
-            </>
-          )}
-        </div>
       </div>
     </div>
   );

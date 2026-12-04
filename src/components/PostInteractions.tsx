@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   Sparkles,
   Heart,
@@ -225,10 +224,7 @@ export function PostInteractions({
 
       {statusMsg && (
         <div role="status" className="text-sm text-[var(--maroon)] font-medium">
-          {statusMsg}{" "}
-          <Link href="/login" className="underline font-bold">
-            {lang === "bn" ? "লগইন করুন" : "Sign In"}
-          </Link>
+          {statusMsg}
         </div>
       )}
 
@@ -239,7 +235,7 @@ export function PostInteractions({
           {lang === "bn" ? `মন্তব্য (${comments.length})` : `Comments (${comments.length})`}
         </h2>
 
-        {isLoggedIn ? (
+        {isLoggedIn && (
           <form onSubmit={handleComment} className="space-y-3">
             <label htmlFor="comment-input" className="block text-sm font-medium">
               {lang === "bn" ? "আপনার মতামত লিখুন" : "Share your thoughts"}
@@ -267,20 +263,6 @@ export function PostInteractions({
               {lang === "bn" ? "মন্তব্য প্রকাশ করুন" : "Post Comment"}
             </button>
           </form>
-        ) : (
-          <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] text-sm flex flex-wrap items-center justify-between gap-3">
-            <span>
-              {lang === "bn"
-                ? "মন্তব্য প্রকাশ করতে সদস্য অ্যাকাউন্টে লগইন করুন।"
-                : "Please sign in to join the discussion."}
-            </span>
-            <Link
-              href="/login"
-              className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)]"
-            >
-              {lang === "bn" ? "লগইন" : "Sign In"}
-            </Link>
-          </div>
         )}
 
         <div className="space-y-3">
