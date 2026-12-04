@@ -4,6 +4,7 @@ import { Target, Trophy, Sparkles, Network, ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
 import { BrandMark, SacredDivider } from "@/components/BrandMark";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function AboutContent() {
   const [lang, settings] = await Promise.all([
@@ -244,13 +245,7 @@ async function AboutContent() {
 
 export default function AboutPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-6xl mx-auto px-4 py-12 text-sm text-[var(--text-muted)]">
-          লোড হচ্ছে...
-        </div>
-      }
-    >
+    <Suspense fallback={<SacredLotusLoader />}>
       <AboutContent />
     </Suspense>
   );

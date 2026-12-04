@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Award, HeartPulse, GraduationCap, ArrowRight, GitBranch } from "lucide-react";
 import { getServerLang } from "@/lib/i18n";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function BranchesContent() {
   const lang = await getServerLang();
@@ -134,7 +135,7 @@ async function BranchesContent() {
 
 export default function BranchesPage() {
   return (
-    <Suspense fallback={<div className="max-w-6xl mx-auto px-4 py-12 text-sm">লোড হচ্ছে...</div>}>
+    <Suspense fallback={<SacredLotusLoader />}>
       <BranchesContent />
     </Suspense>
   );

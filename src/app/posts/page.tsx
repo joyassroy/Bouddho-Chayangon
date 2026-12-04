@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getServerLang, t } from "@/lib/i18n";
 import { PostCard } from "@/components/PostCard";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function PostsContent({
   searchParams,
@@ -170,13 +171,7 @@ export default function PostsPage({
   searchParams: Promise<{ q?: string; category?: string; type?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-7xl mx-auto px-4 py-12 text-sm text-[var(--text-muted)]">
-          লোড হচ্ছে...
-        </div>
-      }
-    >
+    <Suspense fallback={<SacredLotusLoader label="পোস্ট ও নিবন্ধ লোড হচ্ছে..." />}>
       <PostsContent searchParams={searchParams} />
     </Suspense>
   );

@@ -5,6 +5,7 @@ import { getServerLang } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
 import { formatDateBn } from "@/lib/utils";
 import { DynamicRecruitmentForm } from "@/components/DynamicRecruitmentForm";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function JoinContent() {
   const [lang, user, campaign] = await Promise.all([
@@ -132,13 +133,7 @@ async function JoinContent() {
 
 export default function JoinPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-5xl mx-auto px-4 py-12 text-sm text-[var(--text-muted)]">
-          আবেদন ফরম লোড হচ্ছে...
-        </div>
-      }
-    >
+    <Suspense fallback={<SacredLotusLoader label="আবেদন ফরম লোড হচ্ছে..." />}>
       <JoinContent />
     </Suspense>
   );

@@ -293,3 +293,97 @@ dialog::backdrop {
   scroll-snap-align: center;
   scroll-snap-stop: always;
 }
+
+/* Sacred Buddhist Lotus & Dharmachakra Animations */
+@keyframes bc-chakra-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bc-chakra-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes bc-lotus-breathe {
+  0%, 100% {
+    transform: scale(0.95);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes bc-lotus-corner-entrance {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-28deg) translate3d(16px, 16px, 0);
+  }
+  35% {
+    opacity: 0.42;
+    transform: scale(1.08) rotate(6deg) translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0.16;
+    transform: scale(1) rotate(0deg) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bc-petal-glow {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.12);
+  }
+}
+
+.bc-chakra-slow {
+  animation: bc-chakra-spin 48s linear infinite;
+  transform-origin: center;
+}
+
+.bc-chakra-medium {
+  animation: bc-chakra-spin 12s linear infinite;
+  transform-origin: center;
+}
+
+.bc-chakra-reverse {
+  animation: bc-chakra-spin-reverse 32s linear infinite;
+  transform-origin: center;
+}
+
+.bc-lotus-breathe {
+  animation: bc-lotus-breathe 6.5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.bc-corner-aura {
+  animation: bc-lotus-corner-entrance 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bc-petal-spark {
+  animation: bc-petal-glow 4.5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-chakra-slow,
+  .bc-chakra-medium,
+  .bc-chakra-reverse,
+  .bc-lotus-breathe,
+  .bc-corner-aura,
+  .bc-petal-spark {
+    animation: none !important;
+  }
+}

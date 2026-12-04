@@ -9,6 +9,7 @@ import {
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { SacredCornerAura } from "@/components/SacredCornerAura";
 
 const notoSansBn = Noto_Sans_Bengali({
   variable: "--font-bn-sans",
@@ -66,7 +67,8 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col relative">
+        <SacredCornerAura />
         <Suspense
           fallback={
             <header className="h-20 border-b border-[var(--border)] bg-[var(--surface)]" />

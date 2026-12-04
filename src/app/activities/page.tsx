@@ -4,6 +4,7 @@ import { Calendar } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
 import { PostCard } from "@/components/PostCard";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function ActivitiesContent({
   searchParams,
@@ -94,7 +95,7 @@ export default function ActivitiesPage({
   searchParams: Promise<{ year?: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="max-w-7xl mx-auto px-4 py-12 text-sm">লোড হচ্ছে...</div>}>
+    <Suspense fallback={<SacredLotusLoader label="কার্যক্রম লোড হচ্ছে..." />}>
       <ActivitiesContent searchParams={searchParams} />
     </Suspense>
   );

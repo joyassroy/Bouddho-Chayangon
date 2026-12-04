@@ -7,6 +7,7 @@ import { formatDateBn } from "@/lib/utils";
 import { parseImageList } from "@/lib/nav-config";
 import { AutoImageSlider } from "@/components/AutoImageSlider";
 import { EventRegisterModal } from "@/components/EventRegisterModal";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function EventsContent() {
   const [lang, user, events] = await Promise.all([
@@ -113,13 +114,7 @@ async function EventsContent() {
 
 export default function EventsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-7xl mx-auto px-4 py-12 text-sm text-[var(--text-muted)]">
-          অনুষ্ঠানের তালিকা লোড হচ্ছে...
-        </div>
-      }
-    >
+    <Suspense fallback={<SacredLotusLoader label="অনুষ্ঠানের তালিকা লোড হচ্ছে..." />}>
       <EventsContent />
     </Suspense>
   );

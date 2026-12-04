@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
 import { MemberDashboardClient } from "@/components/MemberDashboardClient";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function DashboardContent() {
   const [lang, user] = await Promise.all([getServerLang(), getSessionUser()]);
@@ -77,13 +78,7 @@ async function DashboardContent() {
 
 export default function DashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-7xl mx-auto px-4 py-12 text-sm text-[var(--text-muted)]">
-          সদস্য পোর্টাল লোড হচ্ছে...
-        </div>
-      }
-    >
+    <Suspense fallback={<SacredLotusLoader label="সদস্য পোর্টাল লোড হচ্ছে..." />}>
       <DashboardContent />
     </Suspense>
   );

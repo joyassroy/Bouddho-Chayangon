@@ -10,6 +10,7 @@ import { parseImageList } from "@/lib/nav-config";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { AutoImageSlider } from "@/components/AutoImageSlider";
 import { PostInteractions } from "@/components/PostInteractions";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function PostDetailContent({
   params,
@@ -207,13 +208,7 @@ export default function PostDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-4xl mx-auto px-4 py-12 text-sm text-[var(--text-muted)]">
-          লোড হচ্ছে...
-        </div>
-      }
-    >
+    <Suspense fallback={<SacredLotusLoader />}>
       <PostDetailContent params={params} />
     </Suspense>
   );

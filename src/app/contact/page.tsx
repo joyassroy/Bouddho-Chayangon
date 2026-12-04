@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Mail, MapPin, Phone, MessageCircle, ExternalLink } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function ContactContent() {
   const [lang, settings] = await Promise.all([
@@ -116,7 +117,7 @@ async function ContactContent() {
 
 export default function ContactPage() {
   return (
-    <Suspense fallback={<div className="max-w-5xl mx-auto px-4 py-12 text-sm">লোড হচ্ছে...</div>}>
+    <Suspense fallback={<SacredLotusLoader />}>
       <ContactContent />
     </Suspense>
   );

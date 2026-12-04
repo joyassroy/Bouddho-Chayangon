@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FileText, UserPlus, Ticket, HeartHandshake, ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function FormsContent() {
   const [lang, campaign] = await Promise.all([
@@ -99,7 +100,7 @@ async function FormsContent() {
 
 export default function FormsPage() {
   return (
-    <Suspense fallback={<div className="max-w-6xl mx-auto px-4 py-12 text-sm">লোড হচ্ছে...</div>}>
+    <Suspense fallback={<SacredLotusLoader />}>
       <FormsContent />
     </Suspense>
   );

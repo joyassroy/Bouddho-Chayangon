@@ -19,6 +19,7 @@ import { DEFAULT_HERO_IMAGES, parseImageList } from "@/lib/nav-config";
 import { AutoImageSlider } from "@/components/AutoImageSlider";
 import { PostCard } from "@/components/PostCard";
 import { SacredDivider } from "@/components/BrandMark";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function HomeContent() {
   const lang = await getServerLang();
@@ -416,11 +417,7 @@ async function HomeContent() {
 export default function HomePage() {
   return (
     <Suspense
-      fallback={
-        <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm text-[var(--text-muted)]">
-          লোড হচ্ছে...
-        </div>
-      }
+      fallback={<SacredLotusLoader label="বৌদ্ধ ছায়াঙ্গন লোড হচ্ছে..." />}
     >
       <HomeContent />
     </Suspense>

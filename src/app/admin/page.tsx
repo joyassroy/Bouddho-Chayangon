@@ -5,6 +5,7 @@ import { getServerLang } from "@/lib/i18n";
 import { getSessionUser, isAdminRole } from "@/lib/auth";
 import { parseNavConfig } from "@/lib/nav-config";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function AdminContent() {
   const [lang, user] = await Promise.all([getServerLang(), getSessionUser()]);
@@ -157,11 +158,7 @@ async function AdminContent() {
 export default function AdminPage() {
   return (
     <Suspense
-      fallback={
-        <div className="max-w-7xl mx-auto px-4 py-12 text-sm text-[var(--text-muted)]">
-          অ্যাডমিন প্যানেল লোড হচ্ছে...
-        </div>
-      }
+      fallback={<SacredLotusLoader label="অ্যাডমিন প্যানেল লোড হচ্ছে..." />}
     >
       <AdminContent />
     </Suspense>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getServerLang } from "@/lib/i18n";
 import { getSessionUser, isAdminRole } from "@/lib/auth";
 import { AuthForm } from "@/components/AuthForm";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function AdminLoginContent({
   searchParams,
@@ -28,7 +29,7 @@ export default function AdminLoginPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="py-12 text-center text-sm">লোড হচ্ছে...</div>}>
+    <Suspense fallback={<SacredLotusLoader compact={true} />}>
       <AdminLoginContent searchParams={searchParams} />
     </Suspense>
   );

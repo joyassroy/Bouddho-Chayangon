@@ -6,6 +6,7 @@ import { getServerLang } from "@/lib/i18n";
 import { formatDateBn } from "@/lib/utils";
 import { parseImageList } from "@/lib/nav-config";
 import { AutoImageSlider } from "@/components/AutoImageSlider";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function NoticesContent() {
   const [lang, settings, notices] = await Promise.all([
@@ -87,7 +88,7 @@ async function NoticesContent() {
 
 export default function NoticesPage() {
   return (
-    <Suspense fallback={<div className="max-w-5xl mx-auto px-4 py-12 text-sm">লোড হচ্ছে...</div>}>
+    <Suspense fallback={<SacredLotusLoader label="নোটিশ বোর্ড লোড হচ্ছে..." />}>
       <NoticesContent />
     </Suspense>
   );

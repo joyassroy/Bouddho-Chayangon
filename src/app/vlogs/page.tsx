@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { getServerLang, t } from "@/lib/i18n";
 import { VlogTheaterClient } from "@/components/VlogTheaterClient";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function VlogsContent() {
   const [lang, vlogs] = await Promise.all([
@@ -54,13 +55,7 @@ async function VlogsContent() {
 
 export default function VlogsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-7xl mx-auto px-4 py-12 text-sm text-[var(--text-muted)]">
-          ভ্লগ থিয়েটার লোড হচ্ছে...
-        </div>
-      }
-    >
+    <Suspense fallback={<SacredLotusLoader label="ভ্লগ থিয়েটার লোড হচ্ছে..." />}>
       <VlogsContent />
     </Suspense>
   );

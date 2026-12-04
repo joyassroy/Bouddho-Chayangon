@@ -4,6 +4,7 @@ import { Newspaper, Tv, ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getServerLang } from "@/lib/i18n";
 import { PostCard } from "@/components/PostCard";
+import { SacredLotusLoader } from "@/components/SacredLotusLoader";
 
 async function PressContent() {
   const [lang, mediaPosts] = await Promise.all([
@@ -101,7 +102,7 @@ async function PressContent() {
 
 export default function PressPage() {
   return (
-    <Suspense fallback={<div className="max-w-7xl mx-auto px-4 py-12 text-sm">লোড হচ্ছে...</div>}>
+    <Suspense fallback={<SacredLotusLoader label="সংবাদপত্র ও টিভি নিউজ লোড হচ্ছে..." />}>
       <PressContent />
     </Suspense>
   );
