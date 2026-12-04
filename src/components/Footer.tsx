@@ -35,30 +35,55 @@ export async function Footer() {
             <h3 className="font-display text-base font-bold text-[var(--text)]">
               {lang === "bn" ? "গুরুত্বপূর্ণ পাতা" : "Quick Links"}
             </h3>
-            <ul className="space-y-2 text-sm text-[var(--text-muted)]">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[var(--text-muted)]">
               <li>
-                <Link href="/posts" className="hover:text-[var(--saffron)] transition-colors">
-                  {labels.navPosts}
+                <Link href="/about" className="hover:text-[var(--saffron)] transition-colors">
+                  {labels.navAbout}
                 </Link>
               </li>
               <li>
-                <Link href="/vlogs" className="hover:text-[var(--saffron)] transition-colors">
-                  {labels.navVlogs}
-                </Link>
-              </li>
-              <li>
-                <Link href="/events" className="hover:text-[var(--saffron)] transition-colors">
-                  {labels.navEvents}
+                <Link href="/branches" className="hover:text-[var(--saffron)] transition-colors">
+                  {labels.navBranches}
                 </Link>
               </li>
               <li>
                 <Link href="/committee" className="hover:text-[var(--saffron)] transition-colors">
-                  {lang === "bn" ? "কার্যনির্বাহী পর্ষদ" : "Executive Committee"}
+                  {labels.navCommittee}
+                </Link>
+              </li>
+              <li>
+                <Link href="/activities" className="hover:text-[var(--saffron)] transition-colors">
+                  {labels.navActivities}
+                </Link>
+              </li>
+              <li>
+                <Link href="/honors" className="hover:text-[var(--saffron)] transition-colors">
+                  {labels.navHonors}
+                </Link>
+              </li>
+              <li>
+                <Link href="/press" className="hover:text-[var(--saffron)] transition-colors">
+                  {labels.navPress}
+                </Link>
+              </li>
+              <li>
+                <Link href="/notices" className="hover:text-[var(--saffron)] transition-colors">
+                  {labels.navNotices}
+                </Link>
+              </li>
+              <li>
+                <Link href="/forms" className="hover:text-[var(--saffron)] transition-colors">
+                  {labels.navForms}
                 </Link>
               </li>
               <li>
                 <Link href="/join" className="hover:text-[var(--saffron)] transition-colors">
                   {labels.navJoin}
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-[var(--saffron)] transition-colors">
+                  {labels.navContact}
                 </Link>
               </li>
             </ul>
