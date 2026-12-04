@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
+import { Eye, EyeOff, LogIn, UserPlus, ShieldCheck } from "lucide-react";
 import type { Lang } from "@/lib/i18n";
 
 interface AuthFormProps {
@@ -63,7 +63,11 @@ export function AuthForm({ mode, lang, redirectTo }: AuthFormProps) {
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 shadow-lg space-y-6">
-        <div className="text-center space-y-1.5">
+        <div className="text-center space-y-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--maroon)] text-white">
+            <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
+            {lang === "bn" ? "অ্যাডমিন অনলি অ্যাক্সেস" : "Admin Only Access"}
+          </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">
             {mode === "login"
               ? lang === "bn"

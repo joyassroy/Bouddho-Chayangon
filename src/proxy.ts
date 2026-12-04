@@ -6,7 +6,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(SESSION_COOKIE)?.value;
 
-  const isAdminPath = pathname.startsWith("/admin");
+  const isAdminPath = pathname.startsWith("/admin") && !pathname.startsWith("/admin-login");
   const isDashboardPath = pathname.startsWith("/dashboard");
 
   if (!isAdminPath && !isDashboardPath) {
@@ -14,14 +14,14 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!token) {
-    const loginUrl = new URL("/login", request.url);
+    const loginUrl = new URL("/admin-login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
   const session = await verifySessionToken(token);
   if (!session) {
-    const loginUrl = new URL("/login", request.url);
+    const loginUrl = new URL("/admin-login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
@@ -32,7 +32,7 @@ export async function proxy(request: NextRequest) {
     session.role !== "SUPER_ADMIN" &&
     session.role !== "MODERATOR"
   ) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/admin-login", request.url));
   }
 
   return NextResponse.next();

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { createSessionCookie } from "@/lib/auth";
+import { createSessionCookie, isAdminRole } from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
@@ -29,6 +29,13 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
+      );
+    }
+
+    if (!isAdminRole(user.role)) {
+      return NextResponse.json(
+        { error: "Access restricted to Administrators and Moderators only." },
+        { status: 403 }
       );
     }
 

@@ -8,10 +8,10 @@ import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 async function AdminContent() {
   const [lang, user] = await Promise.all([getServerLang(), getSessionUser()]);
   if (!user) {
-    redirect("/login?next=/admin");
+    redirect("/admin-login?next=/admin");
   }
   if (!isAdminRole(user.role)) {
-    redirect("/dashboard");
+    redirect("/admin-login");
   }
 
   const [posts, categories, campaign, applications, members, events, settings] =

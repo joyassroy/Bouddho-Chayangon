@@ -38,7 +38,8 @@ export const dict = {
 
     navContact: "যোগাযোগ",
     navDashboard: "পোর্টাল",
-    navAdmin: "অ্যাডমিন",
+    navAdmin: "অ্যাডমিন প্যানেল",
+    navAdminLogin: "অ্যাডমিন লগইন",
     login: "লগইন",
     register: "নিবন্ধন",
     logout: "লগআউট",
@@ -108,7 +109,8 @@ export const dict = {
 
     navContact: "Contact",
     navDashboard: "Portal",
-    navAdmin: "Admin",
+    navAdmin: "Admin Panel",
+    navAdminLogin: "Admin Login",
     login: "Sign In",
     register: "Sign Up",
     logout: "Sign Out",

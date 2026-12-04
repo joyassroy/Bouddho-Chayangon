@@ -299,12 +299,12 @@ export function NavbarClient({
               <LangToggle lang={lang} />
               <ThemeToggle />
 
-              <div className="hidden md:flex items-center gap-1.5">
-                {user?.isAdmin && (
+              <div className="hidden md:flex items-center gap-1.5 pl-1.5 border-l border-[var(--border)]">
+                {user?.isAdmin ? (
                   <>
                     <Link
                       href="/admin"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white hover:opacity-90 transition-opacity whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white hover:opacity-90 transition-opacity whitespace-nowrap shadow-sm"
                     >
                       <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                       {labels.navAdmin}
@@ -319,6 +319,19 @@ export function NavbarClient({
                       <LogOut className="w-3.5 h-3.5" />
                     </button>
                   </>
+                ) : (
+                  <Link
+                    href="/admin-login"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--maroon)]/40 text-[var(--maroon)] bg-[var(--surface-muted)]/60 hover:bg-[var(--maroon)] hover:text-white transition-colors whitespace-nowrap"
+                    title={
+                      lang === "bn"
+                        ? "শুধুমাত্র অ্যাডমিন প্রবেশের জন্য"
+                        : "Restricted to Administrators only"
+                    }
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    {labels.navAdminLogin}
+                  </Link>
                 )}
               </div>
 
@@ -413,24 +426,36 @@ export function NavbarClient({
               );
             })}
 
-            {user?.isAdmin && (
-              <div className="pt-3 border-t border-[var(--border)] flex flex-wrap gap-2">
+            <div className="pt-3 border-t border-[var(--border)] flex flex-wrap gap-2">
+              {user?.isAdmin ? (
+                <>
+                  <Link
+                    href="/admin"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--maroon)] text-white"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    {labels.navAdmin}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--border)] text-[var(--danger)] cursor-pointer"
+                  >
+                    {labels.logout}
+                  </button>
+                </>
+              ) : (
                 <Link
-                  href="/admin"
+                  href="/admin-login"
                   onClick={() => setMobileOpen(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--maroon)] text-white"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--maroon)]/40 text-[var(--maroon)] bg-[var(--surface-muted)]"
                 >
-                  {labels.navAdmin}
+                  <ShieldCheck className="w-4 h-4" />
+                  {labels.navAdminLogin}
                 </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--border)] text-[var(--danger)] cursor-pointer"
-                >
-                  {labels.logout}
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
       </header>

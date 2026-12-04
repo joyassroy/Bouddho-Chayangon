@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Save, Plus, Trash2, Calendar } from "lucide-react";
+import { Save, Plus, Trash2, Calendar, KeyRound } from "lucide-react";
 import { formatDateBn } from "@/lib/utils";
 import type { Lang } from "@/lib/i18n";
 
@@ -60,6 +60,41 @@ export function AdminSettingsPanel({
   const [evDate, setEvDate] = useState("");
   const [evDescBn, setEvDescBn] = useState("");
   const [evCat, setEvCat] = useState("ধর্মীয় ও সাংস্কৃতিক");
+
+  // Password Change state
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [pwMsg, setPwMsg] = useState("");
+  const [pwError, setPwError] = useState("");
+  const [savingPw, setSavingPw] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPw(true);
+    setPwMsg("");
+    setPwError("");
+    try {
+      const res = await fetch("/api/auth/password", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPwError(data.error || "Failed to update password.");
+      } else {
+        setPwMsg(
+          lang === "bn"
+            ? "অ্যাডমিন পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!"
+            : "Admin password updated successfully!"
+        );
+        setCurrentPassword("");
+        setNewPassword("");
+      }
+    } finally {
+      setSavingPw(false);
+    }
+  };
 
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -392,6 +427,55 @@ export function AdminSettingsPanel({
             </div>
           ))}
         </div>
+
+        {/* Change Admin Password */}
+        <form
+          onSubmit={handleChangePassword}
+          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3"
+        >
+          <h3 className="font-display text-lg font-bold flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-[var(--maroon)]" />
+            {lang === "bn" ? "অ্যাডমিন পাসওয়ার্ড পরিবর্তন" : "Change Admin Password"}
+          </h3>
+          <input
+            type="password"
+            required
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder={lang === "bn" ? "বর্তমান পাসওয়ার্ড" : "Current Password"}
+            className="bc-input"
+          />
+          <input
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder={lang === "bn" ? "নতুন পাসওয়ার্ড (৮+ অক্ষর)" : "New Password (8+ chars)"}
+            className="bc-input"
+          />
+          {pwError && (
+            <div className="text-xs font-semibold text-[var(--danger)]">{pwError}</div>
+          )}
+          {pwMsg && (
+            <div className="text-xs font-semibold text-[var(--emerald)]">{pwMsg}</div>
+          )}
+          <button
+            type="submit"
+            disabled={savingPw}
+            className="w-full py-2.5 rounded-full text-sm font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] cursor-pointer disabled:opacity-60"
+          >
+            {savingPw
+              ? lang === "bn"
+                ? "পরিবর্তন হচ্ছে..."
+                : "Updating..."
+              : lang === "bn"
+                ? "পাসওয়ার্ড আপডেট করুন"
+                : "Update Password"}
+          </button>
+        </form>
       </div>
     </div>
   );

@@ -44,8 +44,11 @@ async function main() {
   });
 
   // 2. Users & Committee Members
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || "change-me-admin-pw";
-  const memberPassword = process.env.SEED_MEMBER_PASSWORD || "change-me-member-pw";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!adminPassword) {
+    throw new Error("Please set SEED_ADMIN_PASSWORD before running seed.");
+  }
+  const memberPassword = process.env.SEED_MEMBER_PASSWORD || adminPassword;
   const adminHash = await bcrypt.hash(adminPassword, 10);
   const memberHash = await bcrypt.hash(memberPassword, 10);
 
