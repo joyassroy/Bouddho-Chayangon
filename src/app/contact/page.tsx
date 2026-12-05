@@ -21,7 +21,7 @@ async function ContactContent() {
           {lang === "bn" ? "সরাসরি যোগাযোগ" : "Get in Touch"}
         </span>
         <h1 className="font-display text-3xl sm:text-4xl font-bold mt-1">
-          {lang === "bn" ? "যোগাযোগ" : "Contact Bouddho Chayangon"}
+          {lang === "bn" ? "যোগাযোগ" : "Contact Bouddha Chayangon"}
         </h1>
         <p className="text-sm text-[var(--text-muted)] mt-1">
           {lang === "bn" ? contactData.subtitleBn : contactData.subtitleEn}

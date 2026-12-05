@@ -199,7 +199,7 @@ async function CommitteeContent() {
           <h2 className="font-display text-2xl font-bold">
             {lang === "bn"
               ? "কার্যকরী কমিটি — বৌদ্ধ ছায়াঙ্গন"
-              : "Executive Committee — Bouddho Chayangon"}
+              : "Executive Committee — Bouddha Chayangon"}
           </h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -257,7 +257,7 @@ async function CommitteeContent() {
             <p className="text-xs text-[var(--text-muted)]">
               {lang === "bn"
                 ? "বৌদ্ধ ছায়াঙ্গনের নিবন্ধিত ও সক্রিয় সদস্যবৃন্দ (অ্যাডমিন প্যানেল থেকে নিয়ন্ত্রিত)"
-                : "Registered active members of Bouddho Chayangon"}
+                : "Registered active members of Bouddha Chayangon"}
             </p>
           </div>
           <Link

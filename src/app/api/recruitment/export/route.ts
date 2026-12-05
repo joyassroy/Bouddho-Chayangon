@@ -45,7 +45,7 @@ export async function GET() {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="bouddho-chayangon-applicants.csv"`,
+      "Content-Disposition": `attachment; filename="bouddha-chayangon-applicants.csv"`,
     },
   });
 }

@@ -213,7 +213,7 @@ model RecruitmentApplication {
 model SiteSettings {
   id                String  @id @default("default")
   orgNameBn         String  @default("বৌদ্ধ ছায়াঙ্গন")
-  orgNameEn         String  @default("Bouddho Chayangon")
+  orgNameEn         String  @default("Bouddha Chayangon")
   taglineBn         String  @default("বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন • চট্টগ্রাম")
   taglineEn         String  @default("Buddhist Religious, Social & Cultural Organization • Chattogram")
   heroTitleBn       String  @default("মৈত্রী, প্রজ্ঞা ও সংস্কৃতির আলোয় আলোকিত সমাজ")
@@ -223,7 +223,7 @@ model SiteSettings {
   noticeTickerBn    String  @default("আসন্ন যুগপূর্তি উৎসব ও বন্দনা-গাথা-সূত্রপাঠ প্রতিযোগিতা ২০২৬-এর প্রস্তুতি চলছে • নতুন সদস্য সংগ্রহ কার্যক্রম চলমান রয়েছে!")
   noticeTickerEn    String  @default("Preparations underway for Jubilee Festival & Vandana-Gatha-Sutta Competition 2026 • Member recruitment is currently open!")
   aboutBn           String  @default("চট্টগ্রামের ঐতিহ্যবাহী বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন ‘বৌদ্ধ ছায়াঙ্গন’ দীর্ঘদিন ধরে যুবসমাজকে নৈতিকতা, বৌদ্ধ সংস্কৃতি ও মানবসেবায় উদ্বুদ্ধ করে আসছে।")
-  aboutEn           String  @default("Bouddho Chayangon is a Chattogram-based Buddhist religious, social, and cultural organization fostering ethical youth leadership, Dhamma heritage, and community service.")
+  aboutEn           String  @default("Bouddha Chayangon is a Chattogram-based Buddhist religious, social, and cultural organization fostering ethical youth leadership, Dhamma heritage, and community service.")
   addressBn         String  @default("চট্টগ্রাম, বাংলাদেশ")
   addressEn         String  @default("Chattogram, Bangladesh")
   contactEmail      String  @default("contact@bouddhochayangon.org")

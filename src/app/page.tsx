@@ -129,7 +129,7 @@ async function HomeContent() {
               <div className="relative rounded-3xl overflow-hidden border border-[var(--border)] bg-[var(--surface)] shadow-xl group">
                 <AutoImageSlider
                   images={heroSlides}
-                  alt="Bouddho Chayangon Showcase Gallery"
+                  alt="Bouddha Chayangon Showcase Gallery"
                   aspectClass="aspect-[4/3]"
                   intervalMs={4200}
                   lang={lang}

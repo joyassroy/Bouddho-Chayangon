@@ -176,7 +176,7 @@ export const DEFAULT_PAGES_CONTENT: PagesContentConfig = {
       {
         id: "act-1",
         textBn: "বৌদ্ধ ছায়াঙ্গন মেধাবৃত্তি প্রতিযোগিতার আয়োজন।",
-        textEn: "Organizing Bouddho Chayangon Merit Scholarship examinations.",
+        textEn: "Organizing Bouddha Chayangon Merit Scholarship examinations.",
       },
       {
         id: "act-2",
@@ -249,7 +249,7 @@ export const DEFAULT_PAGES_CONTENT: PagesContentConfig = {
     subtitleBn:
       "শিক্ষা, মেধা বিকাশ এবং জরুরি চিকিৎসা ও শিক্ষা সহায়তাকে সুসংগঠিত করতে বৌদ্ধ ছায়াঙ্গনের অধীনে পরিচালিত প্রধান শাখা ও উপ-শাখাসমূহ।",
     subtitleEn:
-      "Specialized council and sub-branches operating under Bouddho Chayangon to advance scholarships, medical relief, and educational support.",
+      "Specialized council and sub-branches operating under Bouddha Chayangon to advance scholarships, medical relief, and educational support.",
     items: [
       {
         id: "br-scholarship",
@@ -258,7 +258,7 @@ export const DEFAULT_PAGES_CONTENT: PagesContentConfig = {
         badgeBn: "প্রধান শাখা",
         badgeEn: "Primary Branch",
         titleBn: "বৌদ্ধ ছায়াঙ্গন মেধাবৃত্তি পরিষদ",
-        titleEn: "Bouddho Chayangon Merit Scholarship Council",
+        titleEn: "Bouddha Chayangon Merit Scholarship Council",
         descBn:
           "শিক্ষার্থীদের মাঝে ধর্মীয় জ্ঞান, নৈতিকতা ও একাডেমিক উৎকর্ষতা বৃদ্ধির লক্ষ্যে ‘বৌদ্ধ ছায়াঙ্গন মেধাবৃত্তি পরিষদ’ প্রতি বছর মেধাবৃত্তি পরীক্ষা, বন্দনা-গাথা-সূত্রপাঠ প্রতিযোগিতা এবং কৃতি শিক্ষার্থী সংবর্ধনা আয়োজন করে।",
         descEn:
@@ -352,13 +352,13 @@ export const DEFAULT_PAGES_CONTENT: PagesContentConfig = {
     subtitleBn:
       "জাতীয় ও আঞ্চলিক সংবাদপত্র, অনলাইন পোর্টাল এবং ভিডিও নিউজে বৌদ্ধ ছায়াঙ্গনের কার্যক্রম।",
     subtitleEn:
-      "Coverage of Bouddho Chayangon in regional and national newspapers, online portals, and video news.",
+      "Coverage of Bouddha Chayangon in regional and national newspapers, online portals, and video news.",
     items: [
       {
         id: "press-1",
         outlet: "দৈনিক আজাদী (Dainik Azadi)",
         titleBn: "বৌদ্ধ ছায়াঙ্গনের প্রতিষ্ঠাবার্ষিকী, গুণীজন সংবর্ধনা ও আলোচনা সভা",
-        titleEn: "Bouddho Chayangon Anniversary, Felicitation & Seminar Coverage",
+        titleEn: "Bouddha Chayangon Anniversary, Felicitation & Seminar Coverage",
         url: "",
         images: [],
       },
@@ -396,7 +396,7 @@ export const DEFAULT_PAGES_CONTENT: PagesContentConfig = {
         descBn:
           "বৌদ্ধ ছায়াঙ্গনের নতুন সদস্য হিসেবে যুক্ত হতে আপনার তথ্য, অটো-KB ছবি ও প্রয়োজনীয় বিবরণ জমা দিন।",
         descEn:
-          "Complete the official online form with auto-KB compressed photo upload to join Bouddho Chayangon.",
+          "Complete the official online form with auto-KB compressed photo upload to join Bouddha Chayangon.",
         isVisible: true,
       },
       {

@@ -116,14 +116,14 @@ export const DEFAULT_NAV_ITEMS: NavGroupConfig[] = [
         id: "permanent",
         href: "/committee#permanent",
         labelBn: "বৌদ্ধ ছায়াঙ্গন স্থায়ী কমিটি",
-        labelEn: "Bouddho Chayangon Standing Committee",
+        labelEn: "Bouddha Chayangon Standing Committee",
         isVisible: true,
       },
       {
         id: "executive",
         href: "/committee#executive",
         labelBn: "কার্যকরী কমিটি — বৌদ্ধ ছায়াঙ্গন",
-        labelEn: "Executive Committee — Bouddho Chayangon",
+        labelEn: "Executive Committee — Bouddha Chayangon",
         isVisible: true,
       },
       {

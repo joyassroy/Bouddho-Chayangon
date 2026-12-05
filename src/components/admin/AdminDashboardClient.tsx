@@ -328,7 +328,7 @@ export function AdminDashboardClient({
                   <h2 className="font-display text-2xl font-bold">
                     {lang === "bn"
                       ? "বৌদ্ধ ছায়াঙ্গন — অ্যাডমিন ড্যাশবোর্ড"
-                      : "Bouddho Chayangon Control Dashboard"}
+                      : "Bouddha Chayangon Control Dashboard"}
                   </h2>
                   <p className="text-xs sm:text-sm text-[var(--text-muted)]">
                     {lang === "bn"

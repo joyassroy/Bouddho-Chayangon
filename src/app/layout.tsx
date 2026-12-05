@@ -36,7 +36,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "বৌদ্ধ ছায়াঙ্গন | Bouddho Chayangon — ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন",
+  title: "বৌদ্ধ ছায়াঙ্গন | Bouddha Chayangon — ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন",
   description:
     "চট্টগ্রামের বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন ‘বৌদ্ধ ছায়াঙ্গন’-এর অফিসিয়াল পোর্টাল — পোস্ট, ভ্লগ থিয়েটার, অনুষ্ঠান ও সদস্য আবেদন।",
   icons: {

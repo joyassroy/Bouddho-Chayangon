@@ -73,7 +73,7 @@ export const dict = {
     footerRights: "সর্বস্বত্ব সংরক্ষিত • বৌদ্ধ ছায়াঙ্গন",
   },
   en: {
-    brand: "Bouddho Chayangon",
+    brand: "Bouddha Chayangon",
     navHome: "Home",
     navAbout: "About Us",
     navMission: "Mission & Objectives",
@@ -89,7 +89,7 @@ export const dict = {
     navCommittee: "Committee",
     navAdvisory: "Founders, Spokesperson & Advisory Council",
     navPermanentCommittee: "Permanent Committee",
-    navExecMain: "Executive Committee: Bouddho Chayangon",
+    navExecMain: "Executive Committee: Bouddha Chayangon",
     navExecScholarship: "Executive Committee: Merit Scholarship Council",
     navGuests: "Honored Guests",
     navMemberDirectory: "Member Directory",
@@ -141,7 +141,7 @@ export const dict = {
     comments: "Comments",
     postComment: "Post Comment",
     loginToComment: "Please sign in to react or share your reflection.",
-    footerRights: "All rights reserved • Bouddho Chayangon",
+    footerRights: "All rights reserved • Bouddha Chayangon",
   },
 } as const;
 

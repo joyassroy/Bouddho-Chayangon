@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding Bouddho Chayangon database...");
+  console.log("Seeding Bouddha Chayangon database...");
 
   // 1. Site Settings
   await prisma.siteSettings.upsert({
@@ -13,7 +13,7 @@ async function main() {
     create: {
       id: "default",
       orgNameBn: "বৌদ্ধ ছায়াঙ্গন",
-      orgNameEn: "Bouddho Chayangon",
+      orgNameEn: "Bouddha Chayangon",
       taglineBn: "বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন • চট্টগ্রাম",
       taglineEn: "Buddhist Religious, Social & Cultural Organization • Chattogram",
       heroTitleBn: "মৈত্রী, প্রজ্ঞা ও সংস্কৃতির আলোয় আলোকিত সমাজ",
@@ -29,7 +29,7 @@ async function main() {
       aboutBn:
         "‘বৌদ্ধ ছায়াঙ্গন’ চট্টগ্রামের একটি সুপরিচিত বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন। প্রতিষ্ঠালগ্ন থেকেই সংগঠনটি বৌদ্ধ যুবসমাজকে নৈতিক ও সাংস্কৃতিক চর্চায় ঐক্যবদ্ধ করা, মেধাবৃত্তি ও ধর্মীয় প্রতিযোগিতা আয়োজন এবং বৈকালিক সংঘদান ও সমাজকল্যাণমূলক কাজে অগ্রণী ভূমিকা পালন করে আসছে।",
       aboutEn:
-        "Bouddho Chayangon is a distinguished Buddhist religious, social, and cultural organization based in Chattogram, uniting youth through Dhamma education, cultural celebrations, merit scholarships, and compassionate community welfare.",
+        "Bouddha Chayangon is a distinguished Buddhist religious, social, and cultural organization based in Chattogram, uniting youth through Dhamma education, cultural celebrations, merit scholarships, and compassionate community welfare.",
       addressBn: "চট্টগ্রাম মহানগর ও জেলা, বাংলাদেশ",
       addressEn: "Chattogram, Bangladesh",
       contactEmail: "contact@bouddhochayangon.org",
@@ -319,7 +319,7 @@ async function main() {
     {
       slug: "jugpurti-and-anniversary-celebration-report",
       titleBn: "বৌদ্ধ ছায়াঙ্গনের বর্ণাঢ্য যুগপূর্তি উৎসব ও বৈকালিক সংঘদান সম্পন্ন",
-      titleEn: "Bouddho Chayangon Celebrates Grand Jubilee Festival & Sanghadana",
+      titleEn: "Bouddha Chayangon Celebrates Grand Jubilee Festival & Sanghadana",
       excerptBn:
         "ধর্মীয় আলোচনা সভা, গুণীজন সংবর্ধনা, বৈকালিক সংঘদান এবং মনোজ্ঞ সাংস্কৃতিক অনুষ্ঠানের মধ্য দিয়ে চট্টগ্রামে উদযাপিত হলো বৌদ্ধ ছায়াঙ্গনের প্রতিষ্ঠাবার্ষিকী।",
       excerptEn:
@@ -329,7 +329,7 @@ async function main() {
 অনুষ্ঠানের প্রথম পর্বে পবিত্র ত্রিপিটক থেকে মঙ্গলাচরণ, বুদ্ধপূজা এবং ভিক্ষু সংঘের উপস্থিতিতে বৈকালিক সংঘদান অনুষ্ঠিত হয়। এতে সমাজ ও দেশের শান্তি, সমৃদ্ধি এবং যুবসমাজের নৈতিক উন্নতি কামনায় বিশেষ প্রার্থনা করা হয়।
 
 দ্বিতীয় পর্বে প্রতিষ্ঠাতা চেয়ারম্যান প্রকৌশলী চয়ন বড়ুয়া ও অতিথিবৃন্দের উপস্থিতিতে আলোচনা সভা, কৃতি শিক্ষার্থীদের সংবর্ধনা ও মেধাবৃত্তি প্রদান করা হয়। সন্ধ্যায় বৌদ্ধ ঐতিহ্যবাহী সাংস্কৃতিক পরিবেশনা উপস্থিত সকলকে মুগ্ধ করে।`,
-      contentEn: `Bouddho Chayangon celebrated its milestone Anniversary & Jubilee Festival in Chattogram with deep spiritual reverence and community warmth.
+      contentEn: `Bouddha Chayangon celebrated its milestone Anniversary & Jubilee Festival in Chattogram with deep spiritual reverence and community warmth.
 
 The morning and afternoon sessions opened with Tripitaka chanting, Buddha Puja, and a solemn Sanghadana led by respected Bhikkhu Sangha, offering blessings for peace and ethical youth leadership.
 
@@ -383,7 +383,7 @@ Members from Patiya, Raozan, Boalkhali, and Chattogram city came together for tr
 এবারের আসরে তিনটি বিভাগে (ক, খ ও গ) শিক্ষার্থীরা অংশগ্রহণ করতে পারবে। বিজয়ীদের জন্য থাকছে সনদপত্র, ক্রেস্ট, ধর্মীয় গ্রন্থ এবং মেধাবৃত্তি।
 
 আগ্রহী শিক্ষার্থীরা ওয়েবসাইটের 'অনুষ্ঠান ও প্রতিযোগিতা' পাতা থেকে সরাসরি অনলাইনে নিবন্ধন করতে পারবে।`,
-      contentEn: `To nurture Pali recitation fluency and ethical wisdom among the younger generation, Bouddho Chayangon hosts its flagship Vandana, Gatha, and Sutta Recitation Competition.
+      contentEn: `To nurture Pali recitation fluency and ethical wisdom among the younger generation, Bouddha Chayangon hosts its flagship Vandana, Gatha, and Sutta Recitation Competition.
 
 Students across three age brackets may register directly from the Events portal. Winners receive certificates, crests, Dhamma literature, and merit scholarships.`,
       type: "NOTICE",
@@ -404,7 +404,7 @@ Students across three age brackets may register directly from the Events portal.
       excerptEn:
         "Behind the scenes of our afternoon Sanghadana and monastery heritage tour across Chattogram.",
       contentBn: `আমাদের নিয়মিত ভিডিও ভ্লগ সিরিজের চতুর্থ পর্বে তুলে ধরা হয়েছে গ্রামীণ ও ঐতিহাসিক বিহারগুলোতে বৌদ্ধ ছায়াঙ্গনের সদস্যদের স্বেচ্ছাসেবী কার্যক্রম ও সংঘদান আয়োজন।`,
-      contentEn: `Episode 4 of our documentary series highlights Bouddho Chayangon volunteers organizing Sanghadana and preserving monastery heritage.`,
+      contentEn: `Episode 4 of our documentary series highlights Bouddha Chayangon volunteers organizing Sanghadana and preserving monastery heritage.`,
       type: "VLOG",
       coverImage: "/images/dhamma-manuscript.jpg",
       videoUrl: "https://www.youtube.com/watch?v=LXb3EKWsInQ",
@@ -534,7 +534,7 @@ Complete the dynamic online form on the Join page to apply for your preferred wi
 
   const campaignPayload = {
     titleBn: "বৌদ্ধ ছায়াঙ্গন নবাগত সদস্য/সদস্যা আবেদন ফরম",
-    titleEn: "Bouddho Chayangon New Member Application Form",
+    titleEn: "Bouddha Chayangon New Member Application Form",
     descriptionBn:
       "বিশেষ নির্দেশনা — ফরম পূরণ করার পর প্রয়োজনে নিমোক্ত হোয়াটসঅ্যাপ নাম্বারে আবেদনকারীর ছবি, জাতীয় পরিচয়পত্র অথবা জন্ম নিবন্ধনের ছবি পাঠাতে পারবেন: +8801834 882610 (সাধারণ সম্পাদক)। এছাড়া সরাসরি এই ফরমেই ছবি আপলোড করার সুবিধা রয়েছে।",
     descriptionEn:
@@ -708,7 +708,7 @@ Complete the dynamic online form on the Join page to apply for your preferred wi
     {
       fieldKey: "known_member_ref",
       labelBn: "বৌদ্ধ ছায়াঙ্গন’র কোন সদস্য পরিচিত থাকলে তাহার নাম, পদবী ও মোবাইল নং-",
-      labelEn: "Known Bouddho Chayangon Member (Name, Designation & Mobile No)",
+      labelEn: "Known Bouddha Chayangon Member (Name, Designation & Mobile No)",
       placeholderBn: "পরিচিত সদস্যের নাম, পদবী ও মোবাইল নং (না থাকলে 'নেই' লিখুন)",
       placeholderEn: "Name, designation & phone of known member (or 'None')",
       type: "TEXTAREA",

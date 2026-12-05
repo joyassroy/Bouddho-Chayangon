@@ -131,7 +131,7 @@ async function AdminContent() {
       settings={
         settings || {
           orgNameBn: "বৌদ্ধ ছায়াঙ্গন",
-          orgNameEn: "Bouddho Chayangon",
+          orgNameEn: "Bouddha Chayangon",
           taglineBn: "",
           taglineEn: "",
           heroTitleBn: "",

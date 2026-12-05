@@ -327,7 +327,7 @@ export function AdminPostsPanel({
             placeholder={
               lang === "bn"
                 ? "যেমন: বৌদ্ধ ছায়াঙ্গন মিডিয়া টিম বা লেখকের নাম"
-                : "e.g., Bouddho Chayangon Media Team or Writer Name"
+                : "e.g., Bouddha Chayangon Media Team or Writer Name"
             }
             className="bc-input"
           />
@@ -472,7 +472,7 @@ export function AdminPostsPanel({
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)]">
                   {lang === "bn" ? "লেখক:" : "Author:"}{" "}
-                  {p.authorName || (lang === "bn" ? "বৌদ্ধ ছায়াঙ্গন" : "Bouddho Chayangon")}
+                  {p.authorName || (lang === "bn" ? "বৌদ্ধ ছায়াঙ্গন" : "Bouddha Chayangon")}
                 </div>
               </div>
 
