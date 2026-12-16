@@ -21,6 +21,7 @@ import type { Lang } from "@/lib/i18n-dict";
 import type { AdminFieldItem } from "./AdminRecruitmentPanel";
 import {
   ApplicationOfficialPdfModal,
+  OverallApplicationsPdfModal,
   type PdfBrandingInfo,
 } from "./ApplicationOfficialPdfModal";
 
@@ -63,6 +64,7 @@ export function AdminApplicationsPanel({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<ApplicationItem | null>(null);
   const [printApp, setPrintApp] = useState<ApplicationItem | null>(null);
+  const [printOverallOpen, setPrintOverallOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [editMode, setEditMode] = useState(false);
@@ -296,6 +298,18 @@ export function AdminApplicationsPanel({
               className="bc-input pl-9 min-h-[40px] text-xs"
             />
           </div>
+
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={() => setPrintOverallOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white hover:opacity-95 cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <Printer className="w-3.5 h-3.5 text-amber-300" />
+            {lang === "bn"
+              ? `সবার PDF তালিকা (${filtered.length})`
+              : `Overall PDF (${filtered.length})`}
+          </button>
 
           <a
             href="/api/recruitment/export"
@@ -880,6 +894,23 @@ export function AdminApplicationsPanel({
         branding={resolvedBranding}
         lang={lang}
         onClose={() => setPrintApp(null)}
+      />
+
+      {/* Overall Multi-Applicant Official PDF List Modal */}
+      <OverallApplicationsPdfModal
+        isOpen={printOverallOpen}
+        rows={
+          printOverallOpen
+            ? filtered.map((app) => ({
+                ...app,
+                entries: getOrderedAnswerEntries(app.answersJson),
+              }))
+            : []
+        }
+        filterLabel={filter}
+        branding={resolvedBranding}
+        lang={lang}
+        onClose={() => setPrintOverallOpen(false)}
       />
     </div>
   );
