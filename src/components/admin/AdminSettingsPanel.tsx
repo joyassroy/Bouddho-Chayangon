@@ -37,6 +37,7 @@ export interface SiteSettingsData {
   aboutBn: string;
   aboutEn: string;
   addressBn: string;
+  addressEn?: string;
   contactEmail: string;
   contactPhone: string;
   facebookUrl: string;

@@ -521,6 +521,17 @@ export function AdminDashboardClient({
               lang={lang}
               initialApplications={applications}
               fields={campaign?.fields || []}
+              branding={{
+                orgNameBn: settings.orgNameBn,
+                orgNameEn: settings.orgNameEn,
+                taglineBn: settings.taglineBn,
+                taglineEn: settings.taglineEn,
+                addressBn: settings.addressBn,
+                addressEn: settings.addressEn || "Chattogram, Bangladesh",
+                contactPhone: settings.contactPhone,
+                contactEmail: settings.contactEmail,
+                whatsappPhone: pagesContent.contact.whatsappPhone,
+              }}
             />
           )}
 

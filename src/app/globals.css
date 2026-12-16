@@ -367,3 +367,35 @@ dialog::backdrop {
     animation: none !important;
   }
 }
+
+/* Official A4 Printable Application PDF Styles */
+.bc-print-only {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 12mm 14mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #1c140e !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body > *:not(#bc-print-portal) {
+    display: none !important;
+  }
+
+  #bc-print-portal {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #1c140e !important;
+  }
+}

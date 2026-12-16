@@ -14,10 +14,15 @@ import {
   Search,
   Droplet,
   Calendar,
+  Printer,
 } from "lucide-react";
 import { formatDateBn } from "@/lib/utils";
 import type { Lang } from "@/lib/i18n-dict";
 import type { AdminFieldItem } from "./AdminRecruitmentPanel";
+import {
+  ApplicationOfficialPdfModal,
+  type PdfBrandingInfo,
+} from "./ApplicationOfficialPdfModal";
 
 export interface ApplicationItem {
   id: string;
@@ -34,15 +39,30 @@ export function AdminApplicationsPanel({
   lang,
   initialApplications,
   fields = [],
+  branding,
 }: {
   lang: Lang;
   initialApplications: ApplicationItem[];
   fields?: AdminFieldItem[];
+  branding?: PdfBrandingInfo;
 }) {
+  const resolvedBranding: PdfBrandingInfo = branding || {
+    orgNameBn: "বৌদ্ধ ছায়াঙ্গন",
+    orgNameEn: "Bouddha Chayangon",
+    taglineBn: "বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন • চট্টগ্রাম",
+    taglineEn: "Buddhist Religious, Social & Cultural Organization • Chattogram",
+    addressBn: "চট্টগ্রাম মহানগর ও জেলা, বাংলাদেশ",
+    addressEn: "Chattogram, Bangladesh",
+    contactPhone: "+880 1834-882610",
+    contactEmail: "contact@bouddhochayangon.org",
+    whatsappPhone: "+880 1834-882610",
+  };
+
   const [apps, setApps] = useState(initialApplications);
   const [filter, setFilter] = useState("ALL");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<ApplicationItem | null>(null);
+  const [printApp, setPrintApp] = useState<ApplicationItem | null>(null);
   const [notes, setNotes] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [editMode, setEditMode] = useState(false);
@@ -183,7 +203,12 @@ export function AdminApplicationsPanel({
 
   const getOrderedAnswerEntries = (json: string) => {
     const raw = parsedAnswers(json);
-    const ordered: Array<{ key: string; label: string; value: unknown }> = [];
+    const ordered: Array<{
+      key: string;
+      label: string;
+      value: unknown;
+      fieldType?: string;
+    }> = [];
     const seen = new Set<string>();
 
     for (const f of fields) {
@@ -192,6 +217,7 @@ export function AdminApplicationsPanel({
           key: f.fieldKey,
           label: lang === "bn" ? f.labelBn : f.labelEn,
           value: raw[f.fieldKey],
+          fieldType: f.type,
         });
         seen.add(f.fieldKey);
       }
@@ -203,6 +229,7 @@ export function AdminApplicationsPanel({
           key: k,
           label: meta ? (lang === "bn" ? meta.labelBn : meta.labelEn) : k,
           value: v,
+          fieldType: meta?.type,
         });
       }
     }
@@ -356,21 +383,29 @@ export function AdminApplicationsPanel({
                     {occupation && <span>• {occupation}</span>}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)]">
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)]">
                     <button
                       type="button"
                       onClick={() => openDetails(app)}
-                      className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--surface-muted)] cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--surface-muted)] cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      {lang === "bn" ? "সম্পূর্ণ তথ্য দেখুন" : "Full Details"}
+                      {lang === "bn" ? "তথ্য" : "Details"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPrintApp(app)}
+                      className="inline-flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-semibold border border-[var(--maroon)]/40 text-[var(--maroon)] bg-[var(--surface-muted)] cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      {lang === "bn" ? "PDF" : "PDF"}
                     </button>
                     {app.status !== "APPROVED" ? (
                       <button
                         type="button"
                         disabled={updatingId === app.id}
                         onClick={() => updateStatus(app.id, "APPROVED")}
-                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold bg-[var(--emerald)] text-white cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-semibold bg-[var(--emerald)] text-white cursor-pointer disabled:opacity-50"
                       >
                         <CheckCircle className="w-3.5 h-3.5" />
                         Approve
@@ -380,7 +415,7 @@ export function AdminApplicationsPanel({
                         type="button"
                         disabled={updatingId === app.id}
                         onClick={() => updateStatus(app.id, "REJECTED")}
-                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] text-[var(--danger)] cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] text-[var(--danger)] cursor-pointer disabled:opacity-50"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         Reject
@@ -460,6 +495,15 @@ export function AdminApplicationsPanel({
                           >
                             <Eye className="w-3.5 h-3.5" />
                             {lang === "bn" ? "বিস্তারিত" : "Inspect"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPrintApp(app)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--maroon)]/40 text-[var(--maroon)] bg-[var(--surface)] cursor-pointer hover:bg-[var(--maroon)] hover:text-white transition-colors"
+                            title={lang === "bn" ? "PDF ফরম্যাট ও প্রিন্ট" : "Official PDF & Print"}
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            PDF
                           </button>
                           {app.status !== "APPROVED" && (
                             <button
@@ -566,6 +610,18 @@ export function AdminApplicationsPanel({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = selected;
+                      dialogRef.current?.close();
+                      setPrintApp(target);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white hover:opacity-95 cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-amber-300" />
+                    {lang === "bn" ? "PDF / প্রিন্ট" : "PDF / Print"}
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -817,6 +873,14 @@ export function AdminApplicationsPanel({
           );
         })()}
       </dialog>
+      {/* Official A4 Application PDF Preview & Print Modal */}
+      <ApplicationOfficialPdfModal
+        app={printApp}
+        entries={printApp ? getOrderedAnswerEntries(printApp.answersJson) : []}
+        branding={resolvedBranding}
+        lang={lang}
+        onClose={() => setPrintApp(null)}
+      />
     </div>
   );
 }

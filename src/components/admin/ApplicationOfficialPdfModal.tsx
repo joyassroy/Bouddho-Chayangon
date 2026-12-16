@@ -1,0 +1,408 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { MapPin, Mail, Phone, Printer, X } from "lucide-react";
+import { formatDateBn } from "@/lib/utils";
+import type { Lang } from "@/lib/i18n-dict";
+
+export interface PdfBrandingInfo {
+  orgNameBn: string;
+  orgNameEn: string;
+  taglineBn: string;
+  taglineEn: string;
+  addressBn: string;
+  addressEn?: string;
+  contactPhone: string;
+  contactEmail: string;
+  whatsappPhone?: string;
+}
+
+export interface PdfFieldEntry {
+  key: string;
+  label: string;
+  value: unknown;
+  fieldType?: string;
+}
+
+export interface PdfApplicationData {
+  id: string;
+  applicantName: string;
+  applicantEmail: string;
+  applicantPhone: string;
+  status: string;
+  reviewerNotes: string | null;
+  createdAt: string;
+}
+
+export function isImageFieldOrValue(
+  key: string,
+  value: unknown,
+  fieldType?: string
+): boolean {
+  const k = key.toLowerCase();
+  if (
+    k.includes("photo") ||
+    k.includes("image") ||
+    k.includes("avatar") ||
+    k.includes("picture")
+  ) {
+    return true;
+  }
+  if (typeof value !== "string") {
+    return fieldType === "FILE";
+  }
+  const v = value.trim().toLowerCase();
+  if (!v) return fieldType === "FILE";
+  if (
+    v.startsWith("data:image/") ||
+    v.includes("/image/upload/") ||
+    v.startsWith("/uploads/") ||
+    /\.(png|jpe?g|webp|gif|svg|avif)(\?|$)/i.test(v)
+  ) {
+    return true;
+  }
+  return fieldType === "FILE";
+}
+
+function formatAnswerText(value: unknown, lang: Lang): string {
+  if (typeof value === "boolean") {
+    return value ? (lang === "bn" ? "হ্যাঁ (সম্মত)" : "Yes (Agreed)") : "—";
+  }
+  if (Array.isArray(value)) {
+    const joined = value.map((v) => String(v || "").trim()).filter(Boolean).join(", ");
+    return joined || "—";
+  }
+  const str = String(value ?? "").trim();
+  return str || "—";
+}
+
+function OfficialApplicationSheet({
+  app,
+  entries,
+  branding,
+  lang,
+}: {
+  app: PdfApplicationData;
+  entries: PdfFieldEntry[];
+  branding: PdfBrandingInfo;
+  lang: Lang;
+}) {
+  const nonImageEntries = entries.filter(
+    (entry) => !isImageFieldOrValue(entry.key, entry.value, entry.fieldType)
+  );
+  const refCode = `BC-APP-${app.id.slice(-6).toUpperCase()}`;
+  const validEmail =
+    app.applicantEmail && !app.applicantEmail.endsWith(".local")
+      ? app.applicantEmail
+      : "—";
+
+  return (
+    <div
+      className="bg-white text-[#1c140e] p-6 sm:p-8 border border-[#d6c7b2] rounded-xl shadow-sm space-y-6"
+      style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
+    >
+      {/* Official Organization Branding Header */}
+      <header className="border-b-2 border-[#7a1f28] pb-4 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/images/logo.png"
+              alt="Bouddha Chayangon Logo"
+              className="w-16 h-16 object-contain shrink-0"
+            />
+            <div>
+              <h2 className="font-display text-2xl font-bold text-[#7a1f28] leading-tight">
+                {branding.orgNameBn || "বৌদ্ধ ছায়াঙ্গন"}
+              </h2>
+              <div className="text-sm font-bold text-[#b86b0b] tracking-wide">
+                {branding.orgNameEn || "Bouddha Chayangon"}
+              </div>
+              <p className="text-[11px] text-[#5c4a3d] mt-0.5">
+                {branding.taglineBn ||
+                  "বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন • স্থাপিত: ২০১৪ • চট্টগ্রাম"}
+              </p>
+            </div>
+          </div>
+
+          <div className="text-left sm:text-right text-xs space-y-1 bg-[#faf5ec] px-3.5 py-2.5 rounded-lg border border-[#e3d5be] shrink-0">
+            <div className="font-bold text-[#7a1f28] uppercase tracking-wider text-[10px]">
+              Official Application Record
+            </div>
+            <div className="font-mono font-bold text-sm text-[#1c140e]">
+              {refCode}
+            </div>
+            <div className="text-[11px] text-[#5c4a3d]">
+              {lang === "bn" ? "জমাদানের তারিখ:" : "Submitted:"}{" "}
+              {formatDateBn(app.createdAt, lang)}
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-[#7a1f28] text-white px-4 py-2 rounded-lg flex flex-wrap items-center justify-between gap-2">
+          <span className="font-display text-sm sm:text-base font-bold">
+            {lang === "bn"
+              ? "নবাগত সদস্য/সদস্যা আবেদনপত্র (অফিশিয়াল কপি)"
+              : "Official Membership Application Form"}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#efa238] text-[#1c140e]">
+            {app.status}
+          </span>
+        </div>
+      </header>
+
+      {/* Primary Applicant Identity Table */}
+      <section className="space-y-2">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#7a1f28] border-b border-[#e5d9c5] pb-1">
+          {lang === "bn" ? "১. আবেদনকারীর প্রাথমিক পরিচিতি" : "1. Applicant Summary"}
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-[#fcf9f3] p-3.5 rounded-lg border border-[#e5d9c5]">
+          <div>
+            <div className="text-[11px] font-semibold text-[#6b5a4d]">
+              {lang === "bn" ? "আবেদনকারীর নাম" : "Applicant Name"}
+            </div>
+            <div className="font-bold text-sm mt-0.5">{app.applicantName}</div>
+          </div>
+          <div>
+            <div className="text-[11px] font-semibold text-[#6b5a4d]">
+              {lang === "bn" ? "মোবাইল নম্বর" : "Mobile Number"}
+            </div>
+            <div className="font-bold text-sm mt-0.5">{app.applicantPhone || "—"}</div>
+          </div>
+          <div>
+            <div className="text-[11px] font-semibold text-[#6b5a4d]">
+              {lang === "bn" ? "ইমেইল" : "Email"}
+            </div>
+            <div className="font-semibold text-xs mt-0.5 break-all">
+              {validEmail}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Complete Non-Image Form Responses */}
+      <section className="space-y-2">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#7a1f28] border-b border-[#e5d9c5] pb-1">
+          {lang === "bn"
+            ? "২. আবেদন ফরমে প্রদত্ত বিস্তারিত তথ্য"
+            : "2. Submitted Application Details"}
+        </h3>
+        <div className="border border-[#d8cbb8] rounded-lg overflow-hidden">
+          <table className="w-full text-left text-xs border-collapse">
+            <tbody className="divide-y divide-[#e5d9c5]">
+              {nonImageEntries.map((entry, idx) => (
+                <tr
+                  key={entry.key}
+                  className={idx % 2 === 0 ? "bg-white" : "bg-[#fcf9f3]"}
+                  style={{ breakInside: "avoid" }}
+                >
+                  <th className="w-[38%] p-2.5 sm:p-3 font-bold text-[#5a1f25] border-r border-[#e5d9c5] align-top">
+                    {entry.label}
+                  </th>
+                  <td className="p-2.5 sm:p-3 text-[#1c140e] whitespace-pre-line break-words align-top">
+                    {formatAnswerText(entry.value, lang)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Reviewer Notes (if available) */}
+      {app.reviewerNotes && app.reviewerNotes.trim() && (
+        <section
+          className="p-3.5 rounded-lg border border-[#d8cbb8] bg-[#faf5ec] text-xs space-y-1"
+          style={{ breakInside: "avoid" }}
+        >
+          <div className="font-bold text-[#7a1f28]">
+            {lang === "bn" ? "কমিটির পর্যবেক্ষণ / নোট:" : "Committee Review Notes:"}
+          </div>
+          <p className="text-[#1c140e] whitespace-pre-line">
+            {app.reviewerNotes}
+          </p>
+        </section>
+      )}
+
+      {/* Official Signature Row */}
+      <section
+        className="pt-8 grid grid-cols-2 gap-8 text-xs text-center"
+        style={{ breakInside: "avoid" }}
+      >
+        <div className="space-y-1.5">
+          <div className="border-b border-dashed border-[#8b7968] h-8" />
+          <div className="font-semibold text-[#5c4a3d]">
+            {lang === "bn" ? "আবেদনকারীর স্বাক্ষর" : "Applicant Signature"}
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <div className="border-b border-dashed border-[#8b7968] h-8" />
+          <div className="font-semibold text-[#5c4a3d]">
+            {lang === "bn"
+              ? "অনুমোদনকারীর স্বাক্ষর ও সীল (বৌদ্ধ ছায়াঙ্গন)"
+              : "Authorized Signature & Seal"}
+          </div>
+        </div>
+      </section>
+
+      {/* Official Footer with Location & Contact */}
+      <footer
+        className="border-t-2 border-[#c87d16] pt-3.5 mt-4 text-[11px] text-[#4b3c30] space-y-1.5"
+        style={{ breakInside: "avoid" }}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-semibold">
+          <span className="text-[#7a1f28]">
+            {branding.orgNameBn || "বৌদ্ধ ছায়াঙ্গন"} ({branding.orgNameEn || "Bouddha Chayangon"})
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="w-3.5 h-3.5 text-[#c87d16] shrink-0" />
+            <span>
+              {branding.addressBn || "চট্টগ্রাম মহানগর ও জেলা, বাংলাদেশ"}
+              {branding.addressEn ? ` • ${branding.addressEn}` : ""}
+            </span>
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#6b5a4d]">
+          <span className="inline-flex items-center gap-1">
+            <Phone className="w-3 h-3 text-[#7a1f28]" />
+            {branding.whatsappPhone || branding.contactPhone || "+880 1834-882610"}
+            {branding.contactPhone &&
+            branding.whatsappPhone &&
+            branding.contactPhone !== branding.whatsappPhone
+              ? ` / ${branding.contactPhone}`
+              : ""}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Mail className="w-3 h-3 text-[#7a1f28]" />
+            {branding.contactEmail || "contact@bouddhochayangon.org"}
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export function ApplicationOfficialPdfModal({
+  app,
+  entries,
+  branding,
+  lang,
+  onClose,
+}: {
+  app: PdfApplicationData | null;
+  entries: PdfFieldEntry[];
+  branding: PdfBrandingInfo;
+  lang: Lang;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (app) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [app]);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  if (!app) {
+    return <dialog ref={dialogRef} className="hidden" aria-hidden="true" />;
+  }
+
+  return (
+    <>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="pdf-preview-title"
+        onClose={onClose}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom
+          ) {
+            onClose();
+          }
+        }}
+        style={{ maxWidth: "min(96vw, 54rem)" }}
+      >
+        <div className="flex flex-col max-h-[92dvh] bg-[var(--surface)]">
+          {/* Top Action Bar with Print / Download PDF Button */}
+          <div className="p-3.5 sm:px-6 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--surface)] sticky top-0 z-10">
+            <div className="min-w-0">
+              <h1
+                id="pdf-preview-title"
+                className="font-display text-base sm:text-lg font-bold truncate"
+              >
+                {lang === "bn"
+                  ? "অফিশিয়াল আবেদনপত্র (PDF ও প্রিন্ট)"
+                  : "Official Application PDF Preview"}
+              </h1>
+              <p className="text-[11px] text-[var(--text-muted)] truncate">
+                {app.applicantName} •{" "}
+                {lang === "bn"
+                  ? "ছবি ব্যতীত সকল তথ্য অফিশিয়াল ফরম্যাটে"
+                  : "All text details formatted cleanly without images"}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handlePrint}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white hover:opacity-95 cursor-pointer shadow-sm"
+              >
+                <Printer className="w-3.5 h-3.5 text-amber-300" />
+                <span>
+                  {lang === "bn"
+                    ? "প্রিন্ট / PDF ডাউনলোড"
+                    : "Print / Save PDF"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close PDF Preview"
+                className="p-2 rounded-full hover:bg-[var(--surface-muted)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Scrollable Official A4 Paper Sheet Preview */}
+          <div className="p-4 sm:p-6 overflow-y-auto bg-[#ece6dc] flex-1">
+            <OfficialApplicationSheet
+              app={app}
+              entries={entries}
+              branding={branding}
+              lang={lang}
+            />
+          </div>
+        </div>
+      </dialog>
+
+      {/* Clean Dedicated Print Portal (rendered only inside #bc-print-portal during window.print) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <div id="bc-print-portal" className="bc-print-only">
+            <OfficialApplicationSheet
+              app={app}
+              entries={entries}
+              branding={branding}
+              lang={lang}
+            />
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
