@@ -16,7 +16,7 @@ import {
   Calendar,
   Printer,
 } from "lucide-react";
-import { formatDateBn } from "@/lib/utils";
+import { formatDateBn, matchesSearchQuery } from "@/lib/utils";
 import type { Lang } from "@/lib/i18n-dict";
 import type { AdminFieldItem } from "./AdminRecruitmentPanel";
 import {
@@ -75,6 +75,7 @@ export function AdminApplicationsPanel({
   const [savingDetails, setSavingDetails] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const fieldMap = useMemo(() => {
     const map = new Map<string, AdminFieldItem>();
@@ -92,19 +93,29 @@ export function AdminApplicationsPanel({
     }
   };
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  const allSearchMatches = useMemo(() => {
+    const q = query.trim();
+    if (!q) return apps;
     return apps.filter((a) => {
-      if (filter !== "ALL" && a.status !== filter) return false;
-      if (!q) return true;
-      return (
-        a.applicantName.toLowerCase().includes(q) ||
-        a.applicantPhone.toLowerCase().includes(q) ||
-        a.applicantEmail.toLowerCase().includes(q) ||
-        a.answersJson.toLowerCase().includes(q)
-      );
+      const parsed = parsedAnswers(a.answersJson);
+      return matchesSearchQuery(q, [
+        a.applicantName,
+        a.applicantPhone,
+        a.applicantEmail,
+        a.id,
+        `BC-APP-${a.id.slice(-6)}`,
+        a.status,
+        a.reviewerNotes,
+        ...Object.values(parsed),
+      ]);
     });
-  }, [apps, filter, query]);
+  }, [apps, query]);
+
+  const filtered = useMemo(() => {
+    return allSearchMatches.filter((a) =>
+      filter === "ALL" ? true : a.status === filter
+    );
+  }, [allSearchMatches, filter]);
 
   const openDetails = (app: ApplicationItem) => {
     setSelected(app);
@@ -284,20 +295,46 @@ export function AdminApplicationsPanel({
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                lang === "bn"
-                  ? "নাম, ফোন বা রক্তের গ্রুপ খুঁজুন..."
-                  : "Search name, phone, blood..."
-              }
-              className="bc-input pl-9 min-h-[40px] text-xs"
-            />
-          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setQuery(searchInputRef.current?.value ?? query);
+            }}
+            className="flex items-center gap-1.5 flex-1 sm:w-80"
+          >
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  lang === "bn"
+                    ? "নাম, ফোন নম্বর বা রক্তের গ্রুপ..."
+                    : "Search name, phone, blood..."
+                }
+                className="bc-input pl-9 pr-8 min-h-[40px] text-xs"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] hover:opacity-95 cursor-pointer min-h-[40px] shrink-0"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>{lang === "bn" ? "খুঁজুন" : "Search"}</span>
+            </button>
+          </form>
 
           <button
             type="button"
@@ -323,10 +360,23 @@ export function AdminApplicationsPanel({
 
       {/* Empty State */}
       {filtered.length === 0 ? (
-        <div className="p-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-center text-sm text-[var(--text-muted)]">
-          {lang === "bn"
-            ? "এই ফিল্টারে কোনো আবেদন পাওয়া যায়নি।"
-            : "No applications match your filter."}
+        <div className="p-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-center text-sm text-[var(--text-muted)] space-y-3">
+          <div>
+            {lang === "bn"
+              ? "এই ফিল্টারে কোনো আবেদন পাওয়া যায়নি।"
+              : "No applications match your filter."}
+          </div>
+          {filter !== "ALL" && allSearchMatches.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setFilter("ALL")}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white hover:opacity-95 cursor-pointer"
+            >
+              {lang === "bn"
+                ? `সকল স্ট্যাটাসে (ALL) ${allSearchMatches.length}টি ফলাফল রয়েছে — সব দেখুন`
+                : `Show ${allSearchMatches.length} matches in ALL statuses`}
+            </button>
+          )}
         </div>
       ) : (
         <>

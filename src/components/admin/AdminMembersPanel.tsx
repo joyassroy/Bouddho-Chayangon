@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { compressImageToKB } from "@/lib/image-compress";
+import { matchesSearchQuery } from "@/lib/utils";
 import type { Lang } from "@/lib/i18n";
 
 export interface AdminMemberItem {
@@ -106,26 +107,28 @@ export function AdminMembersPanel({
 
   // Full Member Edit Modal
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<MemberEditDraft | null>(null);
   const [modalSaving, setModalSaving] = useState(false);
   const [uploadingModalPhoto, setUploadingModalPhoto] = useState(false);
   const [modalError, setModalError] = useState("");
 
   const filteredMembers = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return members;
+    if (!search.trim()) return members;
     return members.filter((m) =>
-      [
+      matchesSearchQuery(search, [
         m.name,
         m.email,
+        m.id,
         m.profile?.memberCode,
         m.profile?.phone,
         m.profile?.designation,
+        m.profile?.designationEn,
         m.profile?.wing,
         m.profile?.upazila,
-      ]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q))
+        m.profile?.district,
+        m.profile?.bloodGroup,
+      ])
     );
   }, [members, search]);
 
@@ -454,20 +457,46 @@ export function AdminMembersPanel({
 
       {/* Search & Status Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={
-              lang === "bn"
-                ? "নাম, আইডি, মোবাইল, পদবি দিয়ে খুঁজুন..."
-                : "Search name, code, phone, designation..."
-            }
-            className="bc-input pl-10 text-sm"
-          />
-        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSearch(searchInputRef.current?.value ?? search);
+          }}
+          className="flex items-center gap-2 flex-1 max-w-lg"
+        >
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                lang === "bn"
+                  ? "নাম, আইডি, মোবাইল, পদবি দিয়ে খুঁজুন..."
+                  : "Search name, code, phone, designation..."
+              }
+              className="bc-input pl-10 pr-8 min-h-[42px] text-sm"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] hover:opacity-95 cursor-pointer min-h-[42px] shrink-0"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span>{lang === "bn" ? "খুঁজুন" : "Search"}</span>
+          </button>
+        </form>
         <div className="text-xs text-[var(--text-muted)] font-semibold">
           {lang === "bn"
             ? `মোট সদস্য: ${filteredMembers.length}`

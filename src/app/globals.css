@@ -179,21 +179,23 @@ dialog::backdrop {
 }
 
 /* Non-intrusive form validation using :user-invalid */
-.bc-input {
-  font: inherit;
-  font-size: max(1rem, 1em);
-  min-height: 46px;
-  width: 100%;
-  padding: 0.65rem 0.9rem;
-  border-radius: 0.75rem;
-  border: 1.5px solid var(--border);
-  background-color: var(--surface);
-  color: var(--text);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
+@layer components {
+  .bc-input {
+    font: inherit;
+    font-size: max(1rem, 1em);
+    min-height: 46px;
+    width: 100%;
+    padding: 0.65rem 0.9rem;
+    border-radius: 0.75rem;
+    border: 1.5px solid var(--border);
+    background-color: var(--surface);
+    color: var(--text);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
 
-.bc-input:focus {
-  border-color: var(--saffron);
+  .bc-input:focus {
+    border-color: var(--saffron);
+  }
 }
 
 .bc-input:is(:user-invalid, .user-invalid-fallback) {

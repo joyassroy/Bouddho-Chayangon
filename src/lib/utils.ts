@@ -8,6 +8,55 @@ export function slugify(input: string): string {
   return base || `item-${Date.now()}`;
 }
 
+const BN_DIGIT_OFFSET = 0x09e6 - 0x0030;
+
+export function toAsciiDigits(input: string): string {
+  return input.replace(/[০-৯]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - BN_DIGIT_OFFSET)
+  );
+}
+
+export function normalizeSearchText(input: unknown): string {
+  if (input === null || input === undefined) return "";
+  const raw = Array.isArray(input)
+    ? input.map((v) => String(v ?? "")).join(" ")
+    : String(input);
+  return toAsciiDigits(raw)
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function extractSearchDigits(input: unknown): string {
+  return normalizeSearchText(input).replace(/\D+/g, "");
+}
+
+/**
+ * Matches multi-word queries, Bengali/English digits, and formatted phone numbers
+ * across a list of candidate field values.
+ */
+export function matchesSearchQuery(rawQuery: string, fields: unknown[]): boolean {
+  const qNorm = normalizeSearchText(rawQuery);
+  if (!qNorm) return true;
+
+  const combinedText = fields
+    .map((f) => normalizeSearchText(f))
+    .filter(Boolean)
+    .join(" ");
+  const combinedDigits = extractSearchDigits(combinedText);
+
+  const tokens = qNorm.split(" ").filter(Boolean);
+  return tokens.every((token) => {
+    if (combinedText.includes(token)) return true;
+    const tokenDigits = token.replace(/\D+/g, "");
+    if (tokenDigits.length >= 2 && combinedDigits.includes(tokenDigits)) {
+      return true;
+    }
+    return false;
+  });
+}
+
 export function formatDateBn(dateInput: Date | string, lang: "bn" | "en" = "bn"): string {
   const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
   if (Number.isNaN(date.getTime())) return "";

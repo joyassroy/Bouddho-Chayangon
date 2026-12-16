@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, Loader2, MapPin, Mail, Phone, Printer, X } from "lucide-react";
-import { formatDateBn } from "@/lib/utils";
+import { Download, Loader2, MapPin, Mail, Phone, Printer, Search, X } from "lucide-react";
+import { formatDateBn, matchesSearchQuery } from "@/lib/utils";
 import type { Lang } from "@/lib/i18n-dict";
 
 export interface PdfBrandingInfo {
@@ -93,6 +93,7 @@ function OfficialDocumentHeader({
   metaLine,
   refCode,
   desktopLayout = false,
+  compact = false,
 }: {
   branding: PdfBrandingInfo;
   lang: Lang;
@@ -102,30 +103,51 @@ function OfficialDocumentHeader({
   metaLine: string;
   refCode: string;
   desktopLayout?: boolean;
+  compact?: boolean;
 }) {
   return (
-    <header className="border-b-2 border-[#7a1f28] pb-4 space-y-4">
+    <header
+      className={`border-b-2 border-[#7a1f28] ${
+        compact ? "pb-2 space-y-2" : "pb-4 space-y-4"
+      }`}
+    >
       <div
-        className={`flex justify-between gap-4 ${
+        className={`flex justify-between ${
+          compact ? "gap-2.5" : "gap-4"
+        } ${
           desktopLayout
             ? "flex-row items-center"
             : "flex-col sm:flex-row sm:items-center"
         }`}
       >
-        <div className="flex items-center gap-3.5">
+        <div className={`flex items-center ${compact ? "gap-2.5" : "gap-3.5"}`}>
           <img
             src="/images/logo.png"
             alt="Bouddha Chayangon Logo"
-            className="w-16 h-16 object-contain shrink-0"
+            className={`${
+              compact ? "w-10 h-10" : "w-16 h-16"
+            } object-contain shrink-0`}
           />
           <div>
-            <h2 className="font-display text-2xl font-bold text-[#7a1f28] leading-tight">
+            <h2
+              className={`font-display font-bold text-[#7a1f28] leading-tight ${
+                compact ? "text-base" : "text-2xl"
+              }`}
+            >
               {branding.orgNameBn || "বৌদ্ধ ছায়াঙ্গন"}
             </h2>
-            <div className="text-sm font-bold text-[#b86b0b] tracking-wide">
+            <div
+              className={`font-bold text-[#b86b0b] tracking-wide ${
+                compact ? "text-[11px]" : "text-sm"
+              }`}
+            >
               {branding.orgNameEn || "Bouddha Chayangon"}
             </div>
-            <p className="text-[11px] text-[#5c4a3d] mt-0.5">
+            <p
+              className={`text-[#5c4a3d] ${
+                compact ? "text-[9px] mt-0" : "text-[11px] mt-0.5"
+              }`}
+            >
               {lang === "bn"
                 ? branding.taglineBn ||
                   "বৌদ্ধ ধর্মীয়, সামাজিক ও সাংস্কৃতিক সংগঠন • স্থাপিত: ২০১৪ • চট্টগ্রাম"
@@ -136,29 +158,51 @@ function OfficialDocumentHeader({
         </div>
 
         <div
-          className={`text-xs space-y-1 bg-[#faf5ec] px-3.5 py-2.5 rounded-lg border border-[#e3d5be] shrink-0 ${
-            desktopLayout ? "text-right" : "text-left sm:text-right"
-          }`}
+          className={`bg-[#faf5ec] rounded-lg border border-[#e3d5be] shrink-0 ${
+            compact ? "text-[10px] space-y-0.5 px-2.5 py-1.5" : "text-xs space-y-1 px-3.5 py-2.5"
+          } ${desktopLayout ? "text-right" : "text-left sm:text-right"}`}
         >
-          <div className="font-bold text-[#7a1f28] uppercase tracking-wider text-[10px]">
+          <div
+            className={`font-bold text-[#7a1f28] uppercase tracking-wider ${
+              compact ? "text-[8.5px]" : "text-[10px]"
+            }`}
+          >
             {docLabel}
           </div>
-          <div className="font-mono font-bold text-sm text-[#1c140e]">
+          <div
+            className={`font-mono font-bold text-[#1c140e] ${
+              compact ? "text-xs" : "text-sm"
+            }`}
+          >
             {refCode}
           </div>
-          <div className="text-[11px] text-[#5c4a3d]">{metaLine}</div>
+          <div className={compact ? "text-[9px] text-[#5c4a3d]" : "text-[11px] text-[#5c4a3d]"}>
+            {metaLine}
+          </div>
         </div>
       </div>
 
-      <div className="bg-[#7a1f28] text-white px-4 py-2 rounded-lg flex flex-wrap items-center justify-between gap-2">
+      <div
+        className={`bg-[#7a1f28] text-white rounded-lg flex flex-wrap items-center justify-between gap-2 ${
+          compact ? "px-3 py-1" : "px-4 py-2"
+        }`}
+      >
         <span
           className={`font-display font-bold ${
-            desktopLayout ? "text-base" : "text-sm sm:text-base"
+            compact
+              ? "text-xs"
+              : desktopLayout
+                ? "text-base"
+                : "text-sm sm:text-base"
           }`}
         >
           {bannerTitle}
         </span>
-        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#efa238] text-[#1c140e]">
+        <span
+          className={`rounded-full font-bold bg-[#efa238] text-[#1c140e] ${
+            compact ? "px-2 py-0.5 text-[9.5px]" : "px-2.5 py-0.5 text-[11px]"
+          }`}
+        >
           {rightBadge}
         </span>
       </div>
@@ -169,13 +213,19 @@ function OfficialDocumentHeader({
 function OfficialDocumentFooter({
   branding,
   desktopLayout = false,
+  compact = false,
 }: {
   branding: PdfBrandingInfo;
   desktopLayout?: boolean;
+  compact?: boolean;
 }) {
   return (
     <footer
-      className="border-t-2 border-[#c87d16] pt-3.5 mt-4 text-[11px] text-[#4b3c30] space-y-1.5"
+      className={`border-t-2 border-[#c87d16] text-[#4b3c30] ${
+        compact
+          ? "pt-2 mt-2 text-[9px] space-y-1"
+          : "pt-3.5 mt-4 text-[11px] space-y-1.5"
+      }`}
       style={{ breakInside: "avoid" }}
     >
       <div
@@ -190,14 +240,18 @@ function OfficialDocumentFooter({
           {branding.orgNameEn || "Bouddha Chayangon"})
         </span>
         <span className="inline-flex items-center gap-1">
-          <MapPin className="w-3.5 h-3.5 text-[#c87d16] shrink-0" />
+          <MapPin className={`${compact ? "w-3 h-3" : "w-3.5 h-3.5"} text-[#c87d16] shrink-0`} />
           <span>
             {branding.addressBn || "চট্টগ্রাম মহানগর ও জেলা, বাংলাদেশ"}
             {branding.addressEn ? ` • ${branding.addressEn}` : ""}
           </span>
         </span>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#6b5a4d]">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 text-[#6b5a4d] ${
+          compact ? "text-[8.5px]" : "text-[10px]"
+        }`}
+      >
         <span className="inline-flex items-center gap-1">
           <Phone className="w-3 h-3 text-[#7a1f28]" />
           {branding.whatsappPhone || branding.contactPhone || "+880 1834-882610"}
@@ -394,10 +448,10 @@ function OverallApplicationsSheet({
 
   return (
     <div
-      className={`bg-white text-[#1c140e] space-y-5 ${
+      className={`bg-white text-[#1c140e] space-y-2.5 ${
         desktopLayout
-          ? "p-5 border border-[#d6c7b2]"
-          : "p-5 sm:p-8 border border-[#d6c7b2] rounded-xl shadow-sm"
+          ? "p-3 border border-[#d6c7b2]"
+          : "p-3 sm:p-4 border border-[#d6c7b2] rounded-xl shadow-sm"
       }`}
       style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
     >
@@ -420,125 +474,146 @@ function OverallApplicationsSheet({
             : filterLabel
         }
         desktopLayout={desktopLayout}
+        compact
       />
 
-      {/* Overall Multi-Member Register Table */}
-      <section className="border border-[#d8cbb8] rounded-lg overflow-hidden">
-        <table className="w-full text-left text-[11px] border-collapse">
+      {/* Compact High-Density Overall Register Table */}
+      <section className="border border-[#d8cbb8] rounded-md overflow-hidden">
+        <table className="w-full text-left text-[9.5px] leading-[1.3] border-collapse">
           <thead>
-            <tr className="bg-[#faf5ec] text-[#7a1f28] border-b-2 border-[#d8cbb8]">
-              <th className="p-2.5 w-10 text-center font-bold border-r border-[#e5d9c5]">
+            <tr className="bg-[#faf5ec] text-[#7a1f28] border-b border-[#d8cbb8]">
+              <th className="px-1.5 py-1 w-7 text-center font-bold border-r border-[#e5d9c5]">
                 #
               </th>
-              <th className="p-2.5 w-[24%] font-bold border-r border-[#e5d9c5]">
+              <th className="px-1.5 py-1 w-[20%] font-bold border-r border-[#e5d9c5]">
                 {lang === "bn"
                   ? "আবেদনকারী ও যোগাযোগ"
                   : "Applicant & Contact"}
               </th>
-              <th className="p-2.5 font-bold border-r border-[#e5d9c5]">
+              <th className="px-1.5 py-1 font-bold border-r border-[#e5d9c5]">
                 {lang === "bn"
                   ? "আবেদন ফরমের বিস্তারিত তথ্য (ছবি ব্যতীত)"
                   : "Submitted Form Details (Text Only)"}
               </th>
-              <th className="p-2.5 w-24 text-center font-bold">
+              <th className="px-1.5 py-1 w-20 text-center font-bold">
                 {lang === "bn" ? "তারিখ ও অবস্থা" : "Date & Status"}
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#d8cbb8]">
-            {rows.map((row, idx) => {
-              const nonImageEntries = row.entries.filter(
-                (entry) =>
-                  !isImageFieldOrValue(entry.key, entry.value, entry.fieldType)
-              );
-              const validEmail =
-                row.applicantEmail && !row.applicantEmail.endsWith(".local")
-                  ? row.applicantEmail
-                  : null;
-
-              return (
-                <tr
-                  key={row.id}
-                  className={idx % 2 === 0 ? "bg-white" : "bg-[#fcf9f3]"}
-                  style={{ breakInside: "avoid" }}
+            {rows.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={4}
+                  className="py-6 text-center text-xs text-[#6b5a4d]"
                 >
-                  <td className="p-2.5 text-center font-bold text-[#7a1f28] border-r border-[#e5d9c5] align-top">
-                    {idx + 1}
-                  </td>
-                  <td className="p-2.5 border-r border-[#e5d9c5] align-top space-y-1">
-                    <div className="font-bold text-xs text-[#1c140e]">
-                      {row.applicantName}
-                    </div>
-                    <div className="font-semibold text-[#5a1f25]">
-                      {row.applicantPhone || "—"}
-                    </div>
-                    {validEmail && (
-                      <div className="text-[10px] text-[#5c4a3d] break-all">
-                        {validEmail}
+                  {lang === "bn"
+                    ? "খোঁজা তথ্যের সাথে কোনো আবেদনপত্র পাওয়া যায়নি।"
+                    : "No applications match the search filter."}
+                </td>
+              </tr>
+            ) : (
+              rows.map((row, idx) => {
+                const nonImageEntries = row.entries.filter(
+                  (entry) =>
+                    !isImageFieldOrValue(
+                      entry.key,
+                      entry.value,
+                      entry.fieldType
+                    )
+                );
+                const validEmail =
+                  row.applicantEmail && !row.applicantEmail.endsWith(".local")
+                    ? row.applicantEmail
+                    : null;
+
+                return (
+                  <tr
+                    key={row.id}
+                    className={idx % 2 === 0 ? "bg-white" : "bg-[#fcf9f3]"}
+                    style={{ breakInside: "avoid" }}
+                  >
+                    <td className="px-1 py-1 text-center font-bold text-[#7a1f28] border-r border-[#e5d9c5] align-top">
+                      {idx + 1}
+                    </td>
+                    <td className="px-1.5 py-1 border-r border-[#e5d9c5] align-top space-y-0.5">
+                      <div className="font-bold text-[10px] text-[#1c140e] leading-tight">
+                        {row.applicantName}
                       </div>
-                    )}
-                    <div className="text-[10px] font-mono text-[#6b5a4d]">
-                      ID: {row.id.slice(-6).toUpperCase()}
-                    </div>
-                  </td>
-                  <td className="p-2.5 border-r border-[#e5d9c5] align-top">
-                    <div
-                      className={`grid gap-x-4 gap-y-1 ${
-                        desktopLayout
-                          ? "grid-cols-2"
-                          : "grid-cols-1 sm:grid-cols-2"
-                      }`}
-                    >
-                      {nonImageEntries.map((entry) => (
-                        <div key={entry.key} className="leading-snug">
-                          <span className="font-bold text-[#5a1f25]">
-                            {entry.label}:{" "}
-                          </span>
-                          <span className="text-[#1c140e] break-words">
-                            {formatAnswerText(entry.value, lang)}
-                          </span>
+                      <div className="font-semibold text-[9.5px] text-[#5a1f25]">
+                        {row.applicantPhone || "—"}
+                      </div>
+                      {validEmail && (
+                        <div className="text-[8.5px] text-[#5c4a3d] break-all leading-tight">
+                          {validEmail}
                         </div>
-                      ))}
-                    </div>
-                    {row.reviewerNotes && row.reviewerNotes.trim() && (
-                      <div className="mt-1.5 pt-1 border-t border-dashed border-[#e5d9c5] text-[10px] text-[#6b5a4d]">
-                        <strong className="text-[#7a1f28]">
-                          {lang === "bn" ? "মন্তব্য: " : "Notes: "}
-                        </strong>
-                        {row.reviewerNotes}
+                      )}
+                      <div className="text-[8.5px] font-mono text-[#6b5a4d]">
+                        #{row.id.slice(-6).toUpperCase()}
                       </div>
-                    )}
-                  </td>
-                  <td className="p-2.5 text-center align-top space-y-1.5">
-                    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#faf5ec] border border-[#c87d16] text-[#7a1f28]">
-                      {row.status}
-                    </span>
-                    <div className="text-[10px] text-[#5c4a3d]">
-                      {formatDateBn(row.createdAt, lang)}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
+                    </td>
+                    <td className="px-1.5 py-1 border-r border-[#e5d9c5] align-top">
+                      <div
+                        className={`grid gap-x-2.5 gap-y-0.5 ${
+                          desktopLayout
+                            ? "grid-cols-3"
+                            : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                        }`}
+                      >
+                        {nonImageEntries.map((entry) => (
+                          <div
+                            key={entry.key}
+                            className="text-[9px] leading-[1.28]"
+                          >
+                            <span className="font-bold text-[#5a1f25]">
+                              {entry.label}:{" "}
+                            </span>
+                            <span className="text-[#1c140e] break-words">
+                              {formatAnswerText(entry.value, lang)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {row.reviewerNotes && row.reviewerNotes.trim() && (
+                        <div className="mt-0.5 pt-0.5 border-t border-dashed border-[#e5d9c5] text-[8.5px] text-[#6b5a4d] leading-tight">
+                          <strong className="text-[#7a1f28]">
+                            {lang === "bn" ? "মন্তব্য: " : "Notes: "}
+                          </strong>
+                          {row.reviewerNotes}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-1 py-1 text-center align-top space-y-0.5">
+                      <span className="inline-block px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-[#faf5ec] border border-[#c87d16] text-[#7a1f28]">
+                        {row.status}
+                      </span>
+                      <div className="text-[8.5px] text-[#5c4a3d] leading-tight">
+                        {formatDateBn(row.createdAt, lang)}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </section>
 
       {/* Official Summary Sign-Off */}
       <section
-        className="pt-8 grid grid-cols-2 gap-8 text-xs text-center"
+        className="pt-4 grid grid-cols-2 gap-8 text-[10px] text-center"
         style={{ breakInside: "avoid" }}
       >
-        <div className="space-y-1.5">
-          <div className="border-b border-dashed border-[#8b7968] h-8" />
+        <div className="space-y-1">
+          <div className="border-b border-dashed border-[#8b7968] h-5" />
           <div className="font-semibold text-[#5c4a3d]">
             {lang === "bn"
               ? "তালিকা প্রস্তুতকারী (দপ্তর / প্রচার সম্পাদক)"
               : "Prepared By (Office Secretary)"}
           </div>
         </div>
-        <div className="space-y-1.5">
-          <div className="border-b border-dashed border-[#8b7968] h-8" />
+        <div className="space-y-1">
+          <div className="border-b border-dashed border-[#8b7968] h-5" />
           <div className="font-semibold text-[#5c4a3d]">
             {lang === "bn"
               ? "সভাপতি / সাধারণ সম্পাদক (বৌদ্ধ ছায়াঙ্গন)"
@@ -547,7 +622,11 @@ function OverallApplicationsSheet({
         </div>
       </section>
 
-      <OfficialDocumentFooter branding={branding} desktopLayout={desktopLayout} />
+      <OfficialDocumentFooter
+        branding={branding}
+        desktopLayout={desktopLayout}
+        compact
+      />
     </div>
   );
 }
@@ -561,6 +640,9 @@ function PdfPreviewDialogShell({
   onClose,
   sheet,
   exportSheet,
+  headerExtra,
+  exportWidthPx = 794,
+  marginMm = 10,
 }: {
   isOpen: boolean;
   title: string;
@@ -570,6 +652,9 @@ function PdfPreviewDialogShell({
   onClose: () => void;
   sheet: React.ReactNode;
   exportSheet: React.ReactNode;
+  headerExtra?: React.ReactNode;
+  exportWidthPx?: number;
+  marginMm?: number;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
@@ -619,7 +704,7 @@ function PdfPreviewDialogShell({
         import("jspdf"),
       ]);
 
-      const sourceWidth = Math.max(el.scrollWidth, 794);
+      const sourceWidth = Math.max(el.scrollWidth, exportWidthPx);
       const canvas = await html2canvas(el, {
         scale: 2,
         useCORS: true,
@@ -641,7 +726,6 @@ function PdfPreviewDialogShell({
 
       const pageWidthMm = pdf.internal.pageSize.getWidth();
       const pageHeightMm = pdf.internal.pageSize.getHeight();
-      const marginMm = 10;
       const contentWidthMm = pageWidthMm - marginMm * 2;
       const contentHeightMm = pageHeightMm - marginMm * 2;
 
@@ -809,6 +893,12 @@ function PdfPreviewDialogShell({
             </div>
           </div>
 
+          {headerExtra && (
+            <div className="px-3.5 sm:px-6 py-2.5 border-b border-[var(--border)] bg-[var(--surface-muted)]/50">
+              {headerExtra}
+            </div>
+          )}
+
           {pdfError && (
             <div className="px-4 py-2 bg-rose-500/10 border-b border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs">
               {pdfError}
@@ -816,7 +906,7 @@ function PdfPreviewDialogShell({
           )}
 
           {/* Scrollable Official Sheet Preview */}
-          <div className="p-4 sm:p-6 overflow-y-auto bg-[#ece6dc] flex-1">
+          <div className="p-3 sm:p-5 overflow-y-auto bg-[#ece6dc] flex-1">
             {sheet}
           </div>
         </div>
@@ -834,7 +924,7 @@ function PdfPreviewDialogShell({
                 position: "fixed",
                 left: "-99999px",
                 top: 0,
-                width: "794px",
+                width: `${exportWidthPx}px`,
                 background: "#ffffff",
                 zIndex: -1,
                 pointerEvents: "none",
@@ -842,7 +932,7 @@ function PdfPreviewDialogShell({
             >
               <div
                 ref={exportRef}
-                style={{ width: "794px", background: "#ffffff" }}
+                style={{ width: `${exportWidthPx}px`, background: "#ffffff" }}
               >
                 {exportSheet}
               </div>
@@ -929,11 +1019,41 @@ export function OverallApplicationsPdfModal({
   lang: Lang;
   onClose: () => void;
 }) {
+  const [modalQuery, setModalQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const visibleRows = useMemo(() => {
+    if (!modalQuery.trim()) return rows;
+    return rows.filter((row) =>
+      matchesSearchQuery(modalQuery, [
+        row.applicantName,
+        row.applicantPhone,
+        row.applicantEmail,
+        row.id,
+        `BC-APP-${row.id.slice(-6)}`,
+        row.status,
+        row.reviewerNotes,
+        ...row.entries.flatMap((entry) =>
+          isImageFieldOrValue(entry.key, entry.value, entry.fieldType)
+            ? []
+            : [entry.value]
+        ),
+      ])
+    );
+  }, [rows, modalQuery]);
+
   const filterSlug = filterLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+  const handleCloseModal = () => {
+    setModalQuery("");
+    onClose();
+  };
 
   return (
     <PdfPreviewDialogShell
       isOpen={isOpen}
+      exportWidthPx={940}
+      marginMm={6}
       fileName={`bouddha-chayangon-applications-${filterSlug || "all"}.pdf`}
       title={
         lang === "bn"
@@ -942,15 +1062,57 @@ export function OverallApplicationsPdfModal({
       }
       subtitle={
         lang === "bn"
-          ? `মোট ${rows.length} জন আবেদনকারীর সম্পূর্ণ তথ্য (ছবি ব্যতীত)`
-          : `${rows.length} applicants in one downloadable PDF register`
+          ? `মোট ${visibleRows.length} জন আবেদনকারীর সম্পূর্ণ তথ্য (ছবি ব্যতীত)`
+          : `${visibleRows.length} applicants in one downloadable PDF register`
       }
       lang={lang}
-      onClose={onClose}
+      onClose={handleCloseModal}
+      headerExtra={
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setModalQuery(inputRef.current?.value ?? modalQuery);
+          }}
+          className="flex items-center gap-2"
+        >
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              ref={inputRef}
+              type="search"
+              value={modalQuery}
+              onChange={(e) => setModalQuery(e.target.value)}
+              placeholder={
+                lang === "bn"
+                  ? "তালিকায় নাম বা মোবাইল নম্বর দিয়ে খুঁজুন..."
+                  : "Search applicant name or phone number..."
+              }
+              className="bc-input pl-8 pr-8 min-h-[36px] text-xs"
+            />
+            {modalQuery && (
+              <button
+                type="button"
+                onClick={() => setModalQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--saffron)] text-[var(--saffron-text)] hover:opacity-95 cursor-pointer min-h-[36px] shrink-0"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span>{lang === "bn" ? "খুঁজুন" : "Search"}</span>
+          </button>
+        </form>
+      }
       sheet={
         isOpen ? (
           <OverallApplicationsSheet
-            rows={rows}
+            rows={visibleRows}
             filterLabel={filterLabel}
             branding={branding}
             lang={lang}
@@ -960,7 +1122,7 @@ export function OverallApplicationsPdfModal({
       exportSheet={
         isOpen ? (
           <OverallApplicationsSheet
-            rows={rows}
+            rows={visibleRows}
             filterLabel={filterLabel}
             branding={branding}
             lang={lang}
