@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MapPin, Mail, Phone, Printer, X } from "lucide-react";
+import { Download, Loader2, MapPin, Mail, Phone, Printer, X } from "lucide-react";
 import { formatDateBn } from "@/lib/utils";
 import type { Lang } from "@/lib/i18n-dict";
 
@@ -92,6 +92,7 @@ function OfficialDocumentHeader({
   rightBadge,
   metaLine,
   refCode,
+  desktopLayout = false,
 }: {
   branding: PdfBrandingInfo;
   lang: Lang;
@@ -100,10 +101,17 @@ function OfficialDocumentHeader({
   rightBadge: string;
   metaLine: string;
   refCode: string;
+  desktopLayout?: boolean;
 }) {
   return (
     <header className="border-b-2 border-[#7a1f28] pb-4 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div
+        className={`flex justify-between gap-4 ${
+          desktopLayout
+            ? "flex-row items-center"
+            : "flex-col sm:flex-row sm:items-center"
+        }`}
+      >
         <div className="flex items-center gap-3.5">
           <img
             src="/images/logo.png"
@@ -127,7 +135,11 @@ function OfficialDocumentHeader({
           </div>
         </div>
 
-        <div className="text-left sm:text-right text-xs space-y-1 bg-[#faf5ec] px-3.5 py-2.5 rounded-lg border border-[#e3d5be] shrink-0">
+        <div
+          className={`text-xs space-y-1 bg-[#faf5ec] px-3.5 py-2.5 rounded-lg border border-[#e3d5be] shrink-0 ${
+            desktopLayout ? "text-right" : "text-left sm:text-right"
+          }`}
+        >
           <div className="font-bold text-[#7a1f28] uppercase tracking-wider text-[10px]">
             {docLabel}
           </div>
@@ -139,7 +151,11 @@ function OfficialDocumentHeader({
       </div>
 
       <div className="bg-[#7a1f28] text-white px-4 py-2 rounded-lg flex flex-wrap items-center justify-between gap-2">
-        <span className="font-display text-sm sm:text-base font-bold">
+        <span
+          className={`font-display font-bold ${
+            desktopLayout ? "text-base" : "text-sm sm:text-base"
+          }`}
+        >
           {bannerTitle}
         </span>
         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#efa238] text-[#1c140e]">
@@ -152,15 +168,23 @@ function OfficialDocumentHeader({
 
 function OfficialDocumentFooter({
   branding,
+  desktopLayout = false,
 }: {
   branding: PdfBrandingInfo;
+  desktopLayout?: boolean;
 }) {
   return (
     <footer
       className="border-t-2 border-[#c87d16] pt-3.5 mt-4 text-[11px] text-[#4b3c30] space-y-1.5"
       style={{ breakInside: "avoid" }}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-semibold">
+      <div
+        className={`flex justify-between gap-2 font-semibold ${
+          desktopLayout
+            ? "flex-row items-center"
+            : "flex-col sm:flex-row sm:items-center"
+        }`}
+      >
         <span className="text-[#7a1f28]">
           {branding.orgNameBn || "বৌদ্ধ ছায়াঙ্গন"} (
           {branding.orgNameEn || "Bouddha Chayangon"})
@@ -197,11 +221,13 @@ function OfficialApplicationSheet({
   entries,
   branding,
   lang,
+  desktopLayout = false,
 }: {
   app: PdfApplicationData;
   entries: PdfFieldEntry[];
   branding: PdfBrandingInfo;
   lang: Lang;
+  desktopLayout?: boolean;
 }) {
   const nonImageEntries = entries.filter(
     (entry) => !isImageFieldOrValue(entry.key, entry.value, entry.fieldType)
@@ -214,7 +240,11 @@ function OfficialApplicationSheet({
 
   return (
     <div
-      className="bg-white text-[#1c140e] p-6 sm:p-8 border border-[#d6c7b2] rounded-xl shadow-sm space-y-6"
+      className={`bg-white text-[#1c140e] space-y-6 ${
+        desktopLayout
+          ? "p-6 border border-[#d6c7b2]"
+          : "p-6 sm:p-8 border border-[#d6c7b2] rounded-xl shadow-sm"
+      }`}
       style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
     >
       <OfficialDocumentHeader
@@ -232,6 +262,7 @@ function OfficialApplicationSheet({
             : "Official Membership Application Form"
         }
         rightBadge={app.status}
+        desktopLayout={desktopLayout}
       />
 
       {/* Primary Applicant Identity Table */}
@@ -239,7 +270,11 @@ function OfficialApplicationSheet({
         <h3 className="text-xs font-bold uppercase tracking-wider text-[#7a1f28] border-b border-[#e5d9c5] pb-1">
           {lang === "bn" ? "১. আবেদনকারীর প্রাথমিক পরিচিতি" : "1. Applicant Summary"}
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-[#fcf9f3] p-3.5 rounded-lg border border-[#e5d9c5]">
+        <div
+          className={`grid gap-3 text-xs bg-[#fcf9f3] p-3.5 rounded-lg border border-[#e5d9c5] ${
+            desktopLayout ? "grid-cols-3" : "grid-cols-1 sm:grid-cols-3"
+          }`}
+        >
           <div>
             <div className="text-[11px] font-semibold text-[#6b5a4d]">
               {lang === "bn" ? "আবেদনকারীর নাম" : "Applicant Name"}
@@ -281,10 +316,18 @@ function OfficialApplicationSheet({
                   className={idx % 2 === 0 ? "bg-white" : "bg-[#fcf9f3]"}
                   style={{ breakInside: "avoid" }}
                 >
-                  <th className="w-[38%] p-2.5 sm:p-3 font-bold text-[#5a1f25] border-r border-[#e5d9c5] align-top">
+                  <th
+                    className={`w-[38%] font-bold text-[#5a1f25] border-r border-[#e5d9c5] align-top ${
+                      desktopLayout ? "p-3" : "p-2.5 sm:p-3"
+                    }`}
+                  >
                     {entry.label}
                   </th>
-                  <td className="p-2.5 sm:p-3 text-[#1c140e] whitespace-pre-line break-words align-top">
+                  <td
+                    className={`text-[#1c140e] whitespace-pre-line break-words align-top ${
+                      desktopLayout ? "p-3" : "p-2.5 sm:p-3"
+                    }`}
+                  >
                     {formatAnswerText(entry.value, lang)}
                   </td>
                 </tr>
@@ -329,7 +372,7 @@ function OfficialApplicationSheet({
         </div>
       </section>
 
-      <OfficialDocumentFooter branding={branding} />
+      <OfficialDocumentFooter branding={branding} desktopLayout={desktopLayout} />
     </div>
   );
 }
@@ -339,17 +382,23 @@ function OverallApplicationsSheet({
   filterLabel,
   branding,
   lang,
+  desktopLayout = false,
 }: {
   rows: OverallApplicationRow[];
   filterLabel: string;
   branding: PdfBrandingInfo;
   lang: Lang;
+  desktopLayout?: boolean;
 }) {
   const generatedDate = formatDateBn(new Date(), lang);
 
   return (
     <div
-      className="bg-white text-[#1c140e] p-5 sm:p-8 border border-[#d6c7b2] rounded-xl shadow-sm space-y-5"
+      className={`bg-white text-[#1c140e] space-y-5 ${
+        desktopLayout
+          ? "p-5 border border-[#d6c7b2]"
+          : "p-5 sm:p-8 border border-[#d6c7b2] rounded-xl shadow-sm"
+      }`}
       style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
     >
       <OfficialDocumentHeader
@@ -370,6 +419,7 @@ function OverallApplicationsSheet({
               : "ALL"
             : filterLabel
         }
+        desktopLayout={desktopLayout}
       />
 
       {/* Overall Multi-Member Register Table */}
@@ -432,7 +482,13 @@ function OverallApplicationsSheet({
                     </div>
                   </td>
                   <td className="p-2.5 border-r border-[#e5d9c5] align-top">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                    <div
+                      className={`grid gap-x-4 gap-y-1 ${
+                        desktopLayout
+                          ? "grid-cols-2"
+                          : "grid-cols-1 sm:grid-cols-2"
+                      }`}
+                    >
                       {nonImageEntries.map((entry) => (
                         <div key={entry.key} className="leading-snug">
                           <span className="font-bold text-[#5a1f25]">
@@ -491,7 +547,7 @@ function OverallApplicationsSheet({
         </div>
       </section>
 
-      <OfficialDocumentFooter branding={branding} />
+      <OfficialDocumentFooter branding={branding} desktopLayout={desktopLayout} />
     </div>
   );
 }
@@ -500,18 +556,25 @@ function PdfPreviewDialogShell({
   isOpen,
   title,
   subtitle,
+  fileName,
   lang,
   onClose,
   sheet,
+  exportSheet,
 }: {
   isOpen: boolean;
   title: string;
   subtitle: string;
+  fileName: string;
   lang: Lang;
   onClose: () => void;
   sheet: React.ReactNode;
+  exportSheet: React.ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const exportRef = useRef<HTMLDivElement>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -523,6 +586,150 @@ function PdfPreviewDialogShell({
     }
   }, [isOpen]);
 
+  const handleClose = () => {
+    setPdfError(null);
+    onClose();
+  };
+
+  const handleDownloadPdf = async () => {
+    const el = exportRef.current;
+    if (!el || downloadingPdf) return;
+    setDownloadingPdf(true);
+    setPdfError(null);
+
+    try {
+      if (document.fonts?.ready) {
+        await document.fonts.ready;
+      }
+
+      const imgs = Array.from(el.querySelectorAll("img"));
+      await Promise.all(
+        imgs.map((img) =>
+          img.complete
+            ? Promise.resolve()
+            : new Promise<void>((resolve) => {
+                img.onload = () => resolve();
+                img.onerror = () => resolve();
+              })
+        )
+      );
+
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import("html2canvas-pro"),
+        import("jspdf"),
+      ]);
+
+      const sourceWidth = Math.max(el.scrollWidth, 794);
+      const canvas = await html2canvas(el, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#ffffff",
+        width: sourceWidth,
+        windowWidth: sourceWidth,
+        scrollX: 0,
+        scrollY: 0,
+        logging: false,
+      });
+
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+        compress: true,
+      });
+
+      const pageWidthMm = pdf.internal.pageSize.getWidth();
+      const pageHeightMm = pdf.internal.pageSize.getHeight();
+      const marginMm = 10;
+      const contentWidthMm = pageWidthMm - marginMm * 2;
+      const contentHeightMm = pageHeightMm - marginMm * 2;
+
+      const pxPerMm = canvas.width / contentWidthMm;
+      const maxPageHeightPx = Math.floor(contentHeightMm * pxPerMm);
+
+      // Collect safe row/section bottom Y coordinates in canvas pixels so rows don't get sliced mid-line
+      const elRect = el.getBoundingClientRect();
+      const domToCanvasScale = canvas.height / Math.max(elRect.height, el.scrollHeight, 1);
+      const breakCandidates = Array.from(
+        el.querySelectorAll("tbody tr, footer, section")
+      )
+        .map((node) => {
+          const rect = node.getBoundingClientRect();
+          return Math.round((rect.bottom - elRect.top) * domToCanvasScale);
+        })
+        .filter((y) => y > 0 && y < canvas.height)
+        .sort((a, b) => a - b);
+
+      let sliceStartPx = 0;
+      let pageIndex = 0;
+
+      while (sliceStartPx < canvas.height) {
+        const idealEndPx = sliceStartPx + maxPageHeightPx;
+        let sliceEndPx = canvas.height;
+
+        if (idealEndPx < canvas.height) {
+          const minAcceptableEndPx = sliceStartPx + Math.floor(maxPageHeightPx * 0.35);
+          const safeBreak = [...breakCandidates]
+            .reverse()
+            .find((y) => y <= idealEndPx && y >= minAcceptableEndPx);
+          sliceEndPx = safeBreak ?? idealEndPx;
+        }
+
+        const sliceHeightPx = Math.max(1, sliceEndPx - sliceStartPx);
+        const pageCanvas = document.createElement("canvas");
+        pageCanvas.width = canvas.width;
+        pageCanvas.height = sliceHeightPx;
+
+        const ctx = pageCanvas.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+          ctx.drawImage(
+            canvas,
+            0,
+            sliceStartPx,
+            canvas.width,
+            sliceHeightPx,
+            0,
+            0,
+            canvas.width,
+            sliceHeightPx
+          );
+        }
+
+        const sliceHeightMm = sliceHeightPx / pxPerMm;
+        if (pageIndex > 0) {
+          pdf.addPage();
+        }
+        pdf.addImage(
+          pageCanvas.toDataURL("image/jpeg", 0.94),
+          "JPEG",
+          marginMm,
+          marginMm,
+          contentWidthMm,
+          sliceHeightMm,
+          undefined,
+          "FAST"
+        );
+
+        sliceStartPx = sliceEndPx;
+        pageIndex += 1;
+      }
+
+      pdf.save(fileName);
+    } catch (err) {
+      console.error("Direct PDF generation failed:", err);
+      setPdfError(
+        lang === "bn"
+          ? "PDF ডাউনলোডে সমস্যা হয়েছে — অনুগ্রহ করে প্রিন্ট বাটনে ক্লিক করে Save as PDF ব্যবহার করুন।"
+          : "PDF download failed. You can use Print -> Save as PDF."
+      );
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   if (!isOpen) {
     return <dialog ref={dialogRef} className="hidden" aria-hidden="true" />;
   }
@@ -532,7 +739,7 @@ function PdfPreviewDialogShell({
       <dialog
         ref={dialogRef}
         aria-labelledby="pdf-preview-title"
-        onClose={onClose}
+        onClose={handleClose}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           if (
@@ -541,13 +748,13 @@ function PdfPreviewDialogShell({
             e.clientY < r.top ||
             e.clientY > r.bottom
           ) {
-            onClose();
+            handleClose();
           }
         }}
         style={{ maxWidth: "min(96vw, 62rem)" }}
       >
         <div className="flex flex-col max-h-[92dvh] bg-[var(--surface)]">
-          {/* Top Print / Download PDF Toolbar */}
+          {/* Top Download PDF & Print Toolbar */}
           <div className="p-3.5 sm:px-6 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--surface)] sticky top-0 z-10">
             <div className="min-w-0">
               <h1
@@ -561,22 +768,39 @@ function PdfPreviewDialogShell({
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white hover:opacity-95 cursor-pointer shadow-sm"
+                disabled={downloadingPdf}
+                onClick={handleDownloadPdf}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--maroon)] text-white hover:opacity-95 disabled:opacity-60 cursor-pointer shadow-sm"
               >
-                <Printer className="w-3.5 h-3.5 text-amber-300" />
+                {downloadingPdf ? (
+                  <Loader2 className="w-3.5 h-3.5 text-amber-300 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 text-amber-300" />
+                )}
                 <span>
-                  {lang === "bn"
-                    ? "প্রিন্ট / PDF ডাউনলোড"
-                    : "Print / Save PDF"}
+                  {downloadingPdf
+                    ? lang === "bn"
+                      ? "PDF তৈরি হচ্ছে..."
+                      : "Generating PDF..."
+                    : lang === "bn"
+                    ? "PDF ডাউনলোড"
+                    : "Download PDF"}
                 </span>
               </button>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--surface-muted)] hover:bg-[var(--surface)] cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 text-[var(--maroon)]" />
+                <span>{lang === "bn" ? "প্রিন্ট" : "Print"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleClose}
                 aria-label="Close PDF Preview"
                 className="p-2 rounded-full hover:bg-[var(--surface-muted)] cursor-pointer"
               >
@@ -584,6 +808,12 @@ function PdfPreviewDialogShell({
               </button>
             </div>
           </div>
+
+          {pdfError && (
+            <div className="px-4 py-2 bg-rose-500/10 border-b border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs">
+              {pdfError}
+            </div>
+          )}
 
           {/* Scrollable Official Sheet Preview */}
           <div className="p-4 sm:p-6 overflow-y-auto bg-[#ece6dc] flex-1">
@@ -594,9 +824,30 @@ function PdfPreviewDialogShell({
 
       {typeof document !== "undefined" &&
         createPortal(
-          <div id="bc-print-portal" className="bc-print-only">
-            {sheet}
-          </div>,
+          <>
+            <div id="bc-print-portal" className="bc-print-only">
+              {exportSheet}
+            </div>
+            <div
+              aria-hidden="true"
+              style={{
+                position: "fixed",
+                left: "-99999px",
+                top: 0,
+                width: "794px",
+                background: "#ffffff",
+                zIndex: -1,
+                pointerEvents: "none",
+              }}
+            >
+              <div
+                ref={exportRef}
+                style={{ width: "794px", background: "#ffffff" }}
+              >
+                {exportSheet}
+              </div>
+            </div>
+          </>,
           document.body
         )}
     </>
@@ -616,13 +867,16 @@ export function ApplicationOfficialPdfModal({
   lang: Lang;
   onClose: () => void;
 }) {
+  const refSlug = app ? app.id.slice(-6).toLowerCase() : "form";
+
   return (
     <PdfPreviewDialogShell
       isOpen={Boolean(app)}
+      fileName={`bouddha-chayangon-application-${refSlug}.pdf`}
       title={
         lang === "bn"
-          ? "অফিশিয়াল আবেদনপত্র (PDF ও প্রিন্ট)"
-          : "Official Application PDF Preview"
+          ? "অফিশিয়াল আবেদনপত্র (PDF ডাউনলোড ও প্রিন্ট)"
+          : "Official Application PDF"
       }
       subtitle={
         app
@@ -645,6 +899,17 @@ export function ApplicationOfficialPdfModal({
           />
         ) : null
       }
+      exportSheet={
+        app ? (
+          <OfficialApplicationSheet
+            app={app}
+            entries={entries}
+            branding={branding}
+            lang={lang}
+            desktopLayout
+          />
+        ) : null
+      }
     />
   );
 }
@@ -664,9 +929,12 @@ export function OverallApplicationsPdfModal({
   lang: Lang;
   onClose: () => void;
 }) {
+  const filterSlug = filterLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
   return (
     <PdfPreviewDialogShell
       isOpen={isOpen}
+      fileName={`bouddha-chayangon-applications-${filterSlug || "all"}.pdf`}
       title={
         lang === "bn"
           ? "সবার সমন্বিত আবেদন তালিকা (Overall PDF)"
@@ -675,7 +943,7 @@ export function OverallApplicationsPdfModal({
       subtitle={
         lang === "bn"
           ? `মোট ${rows.length} জন আবেদনকারীর সম্পূর্ণ তথ্য (ছবি ব্যতীত)`
-          : `${rows.length} applicants in one printable official register`
+          : `${rows.length} applicants in one downloadable PDF register`
       }
       lang={lang}
       onClose={onClose}
@@ -686,6 +954,17 @@ export function OverallApplicationsPdfModal({
             filterLabel={filterLabel}
             branding={branding}
             lang={lang}
+          />
+        ) : null
+      }
+      exportSheet={
+        isOpen ? (
+          <OverallApplicationsSheet
+            rows={rows}
+            filterLabel={filterLabel}
+            branding={branding}
+            lang={lang}
+            desktopLayout
           />
         ) : null
       }
